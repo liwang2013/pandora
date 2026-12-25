@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#070d14">
+  <title>Pandora — One prompt, five AI worlds</title>
+  <meta name="description" content="Compare five interactive 3D worlds built from the same prompt. See how Claude, Gemini and Muse Spark interpret Pandora from daylight to bioluminescent night.">
+  <meta property="og:title" content="Pandora — One prompt. Five AI models. Five worlds.">
+  <meta property="og:description" content="Explore five procedural 3D worlds and compare the same scene at day, dusk and night.">
+  <meta property="og:image" content="assets/images/og-cover.jpg">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="assets/favicon.svg">
+  <link rel="stylesheet" href="assets/css/style.css">
+  <script defer src="assets/js/main.js"></script>
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+    <symbol id="out" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="down" viewBox="0 0 24 24"><path d="M12 3v17m-7-7 7 7 7-7"/></symbol>
+    <symbol id="prev" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+    <symbol id="next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="pause" viewBox="0 0 24 24"><path stroke-width="3" d="M8 5v14M16 5v14"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" d="M6 4v16l13-8z"/></symbol>
+    <symbol id="terminal" viewBox="0 0 24 24"><path d="m4 6 6 6-6 6m9 0h7"/></symbol>
+    <symbol id="code" viewBox="0 0 24 24"><path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 3l-4 18"/></symbol>
+    <symbol id="panel" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M15 4v16"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
+    <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 16q-1 0-1-2V5q0-2 2-2h9q2 0 2 1"/></symbol>
+  </svg>
+  <main>
+    <section class="hero" id="top" aria-label="Featured worlds" aria-roledescription="carousel">
+      <div class="scenery" aria-hidden="true">
+        <img class="current" src="assets/screenshots/claude-opus-5.6/dusk.webp" alt="" fetchpriority="high">
+        <img alt="">
+      </div>
+      <div class="spores" aria-hidden="true"></div>
+      <header class="wrap">
+        <a class="brand" href="#top"><img src="assets/favicon.svg" width="40" height="40" alt="">Pandora</a>
+        <nav aria-label="Main">
+          <a href="#gallery">Gallery</a>
+          <a href="#about">About</a>
+          <button class="outline" data-prompt><svg><use href="#terminal"/></svg>View prompt</button>
+        </nav>
+      </header>
+      <div class="intro">
+        <p class="eyebrow">A procedural 3D benchmark</p>
+        <h1>Pandora</h1>
+        <p class="tagline">One prompt. Five AI models. Five worlds.</p>
+        <a class="action" href="#gallery">Explore worlds <svg><use href="#down"/></svg></a>
+      </div>
+      <div class="hero-foot wrap">
+        <a id="featured" href="claude-opus-5.6.html" target="_blank" rel="noopener">
+          <span>Featured world</span>
+          <strong>Claude Opus 5.6</strong><svg><use href="#out"/></svg>
+        </a>
+        <div class="controls">
+          <button id="previous" aria-label="Previous world"><svg><use href="#prev"/></svg></button>
+          <div id="slides"></div>
+          <button id="forward" aria-label="Next world"><svg><use href="#next"/></svg></button>
+          <button id="autoplay" aria-label="Pause slideshow"><svg><use href="#pause"/></svg></button>
+        </div>
+      </div>
+    </section>
+
+    <section id="gallery" class="wrap" aria-labelledby="gallery-heading">
+      <div class="section-head">
+        <h2 id="gallery-heading">World gallery</h2>
+        <div class="switch" role="group" aria-label="Time of day">
+          <button data-phase="day" aria-pressed="false">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></svg>Day
+          </button>
+          <button data-phase="dusk" aria-pressed="false">
+            <svg viewBox="0 0 24 24"><path d="M2 16h20M6 20h12M6 16a6 6 0 0 1 12 0M12 3v3M4 7l2 2m14-2-2 2"/></svg>Dusk
+          </button>
+          <button data-phase="night" aria-pressed="true">
+            <svg viewBox="0 0 24 24"><path d="M21 14a9 9 0 1 1-11-11 8 8 0 0 0 11 11Z"/><path d="M17 3v5m-2.5-2.5h5"/></svg>Night
+          </button>
+        </div>
+      </div>
+      <div class="grid">
+        <article class="prompt-tile">
+          <svg><use href="#terminal"/></svg>
+          <h3>The original prompt</h3>
+          <p>Build a web app called “Procedural 3D Theme World Generator: Pandora Edition”.</p>
+          <button data-prompt class="outline">Read full prompt <svg><use href="#out"/></svg></button>
+        </article>
+      </div>
+      <noscript>Enable JavaScript to compare screenshots, or see the <a href="README.md">project README</a>.</noscript>
+    </section>
+    <section id="about" class="wrap">
+      <h2>About the experiment</h2>
+      <div>
+        <p>What does a floating mountain look like to five different AI models? Each one received the same brief to build a living valley with procedural geometry, shifting light and interactive plants.</p>
+        <p>Switch between day, dusk and night to compare the same view within each world. Open a world to fly through it, adjust the lighting or grow a new valley from a seed.</p>
+        <p>Each scene opens with its own defaults. The two Gemini demos load Three.js from a CDN. All five need a WebGL-capable browser.</p>
+      </div>
+    </section>
+  </main>
+  <footer class="wrap">
+    <span>Unofficial, fan-inspired experiment.</span>
+    <a href="#top">Back to top <svg><use href="#down"/></svg></a>
+  </footer>
+
+  <template id="world">
+    <article class="world">
+      <a class="explore" target="_blank" rel="noopener">
+        <div class="scene">
+          <img width="1920" height="1080" loading="lazy" alt="">
+          <span>Explore world <svg><use href="#out"/></svg></span>
+        </div>
+        <h3></h3>
+      </a>
+      <div class="tools">
+        <button class="interface"><svg><use href="#panel"/></svg>Interface</button>
+        <a class="source" download><svg><use href="#code"/></svg>Source</a>
+      </div>
+    </article>
+  </template>
+  <dialog id="prompt" aria-labelledby="prompt-title">
+    <div class="dialog-head">
+      <h3 id="prompt-title">The original prompt</h3>
+      <button class="dismiss" aria-label="Close prompt"><svg><use href="#close"/></svg></button>
+    </div>
+    <pre tabindex="0"></pre>
+    <div class="dialog-foot">
+      <a href="prompt.md" target="_blank" rel="noopener">Open Markdown <svg><use href="#out"/></svg></a>
+      <button id="copy-prompt" class="action"><svg><use href="#copy"/></svg><span aria-live="polite">Copy prompt</span></button>
+    </div>
+  </dialog>
+  <dialog id="interface" aria-labelledby="interface-title">
+    <div class="dialog-head">
+      <h3 id="interface-title"></h3>
+      <button class="dismiss" aria-label="Close image"><svg><use href="#close"/></svg></button>
+    </div>
+    <img alt="">
+  </dialog>
+</body>
+</html>

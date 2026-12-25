@@ -1,0 +1,2488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Procedural 3D Theme World Generator: Pandora Edition</title>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    }
+  }
+  </script>
+  <style>
+    :root {
+      --bg-glass: rgba(10, 15, 23, 0.78);
+      --bg-glass-strong: rgba(10, 15, 23, 0.90);
+      --border-glass: rgba(155, 215, 255, 0.16);
+      --border-accent: rgba(56, 232, 255, 0.48);
+      --text-main: #e8f4fc;
+      --text-dim: rgba(196, 222, 240, 0.68);
+      --accent: #38e8ff;
+      --accent-2: #a855f7;
+      --accent-3: #f43f8e;
+      --ui-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --mono-font: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #060b14;
+      color: var(--text-main);
+      font-family: var(--ui-font);
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+
+    #viewport {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      display: block;
+      cursor: grab;
+    }
+    #viewport:active {
+      cursor: grabbing;
+    }
+
+    /* Top-left HUD Pill */
+    #hud-top-left {
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      pointer-events: none;
+    }
+    .hud-card {
+      background: var(--bg-glass);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border-glass);
+      border-radius: 10px;
+      padding: 9px 12px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.42);
+      display: inline-flex;
+      flex-direction: column;
+      gap: 4px;
+      max-width: 310px;
+    }
+    .badge-unofficial {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      width: fit-content;
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: 0.11em;
+      text-transform: uppercase;
+      color: #7eeeff;
+      background: rgba(56, 232, 255, 0.11);
+      border: 1px solid rgba(56, 232, 255, 0.28);
+      border-radius: 4px;
+      padding: 2px 6px;
+    }
+    .hud-title {
+      font-size: 13.5px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      color: #f3f9ff;
+    }
+    .hud-stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-family: var(--mono-font);
+      font-size: 10.5px;
+      color: var(--text-dim);
+      margin-top: 2px;
+    }
+    .hud-stat strong {
+      color: #e2f5ff;
+      font-weight: 600;
+    }
+
+    /* Bottom-left Control Hint */
+    #hud-bottom-left {
+      position: fixed;
+      bottom: 14px;
+      left: 14px;
+      z-index: 20;
+      pointer-events: none;
+      background: var(--bg-glass);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border-glass);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 11px;
+      color: var(--text-dim);
+      letter-spacing: 0.01em;
+    }
+
+    /* Resume Autopilot Pill */
+    #resume-auto-pill {
+      position: fixed;
+      bottom: 72px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 25;
+      display: none;
+      align-items: center;
+      gap: 8px;
+      background: rgba(12, 24, 38, 0.9);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border-accent);
+      border-radius: 999px;
+      padding: 7px 14px;
+      color: #eafaff;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45), 0 0 18px rgba(56, 232, 255, 0.18);
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+    #resume-auto-pill:hover {
+      background: rgba(20, 42, 64, 0.95);
+      transform: translateX(-50%) translateY(-1px);
+    }
+
+    /* Bottom-center Camera Dock */
+    #camera-dock {
+      position: fixed;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 22;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 5px;
+      background: var(--bg-glass);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border-glass);
+      border-radius: 12px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    }
+    .dock-btn {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      min-width: 58px;
+      padding: 6px 8px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-dim);
+      font-family: var(--ui-font);
+      font-size: 10px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .dock-btn svg {
+      width: 15px;
+      height: 15px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .dock-btn:hover {
+      color: #f0f9ff;
+      background: rgba(255, 255, 255, 0.06);
+    }
+    .dock-btn.active {
+      color: #7eeeff;
+      background: rgba(56, 232, 255, 0.14);
+      border-color: rgba(56, 232, 255, 0.36);
+      box-shadow: inset 0 0 12px rgba(56, 232, 255, 0.12);
+    }
+    .dock-hotkey {
+      position: absolute;
+      top: 3px;
+      right: 4px;
+      font-family: var(--mono-font);
+      font-size: 8px;
+      opacity: 0.55;
+    }
+
+    /* Right-hand Collapsible Editor Panel */
+    #panel-toggle {
+      position: fixed;
+      top: 14px;
+      right: 14px;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 11px;
+      border-radius: 9px;
+      background: var(--bg-glass);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border-glass);
+      color: var(--text-main);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+      transition: all 0.15s ease;
+    }
+    #panel-toggle:hover {
+      border-color: var(--border-accent);
+      color: #7eeeff;
+    }
+
+    #editor-panel {
+      position: fixed;
+      top: 56px;
+      right: 14px;
+      bottom: 14px;
+      width: 300px;
+      z-index: 28;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-glass);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--border-glass);
+      border-radius: 12px;
+      box-shadow: 0 16px 42px rgba(0, 0, 0, 0.52);
+      overflow: hidden;
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+    }
+    #editor-panel.collapsed {
+      transform: translateX(320px);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .panel-header {
+      padding: 10px 13px;
+      border-bottom: 1px solid var(--border-glass);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .panel-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 6px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(155, 215, 255, 0.25) transparent;
+    }
+    .panel-scroll::-webkit-scrollbar {
+      width: 5px;
+    }
+    .panel-scroll::-webkit-scrollbar-thumb {
+      background: rgba(155, 215, 255, 0.25);
+      border-radius: 99px;
+    }
+
+    /* Accordion Sections */
+    .accordion {
+      border: 1px solid rgba(155, 215, 255, 0.09);
+      border-radius: 9px;
+      margin-bottom: 6px;
+      background: rgba(255, 255, 255, 0.018);
+      overflow: hidden;
+    }
+    .acc-header {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 10px;
+      background: transparent;
+      border: none;
+      color: #e4f2fc;
+      font-family: var(--ui-font);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+    .acc-header:hover {
+      background: rgba(255, 255, 255, 0.04);
+    }
+    .acc-title {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .acc-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 8px var(--accent);
+    }
+    .acc-chevron {
+      font-size: 10px;
+      opacity: 0.6;
+      transition: transform 0.18s ease;
+    }
+    .accordion.open .acc-chevron {
+      transform: rotate(180deg);
+    }
+    .acc-body {
+      display: none;
+      padding: 4px 10px 10px 10px;
+      border-top: 1px solid rgba(155, 215, 255, 0.07);
+      flex-direction: column;
+      gap: 9px;
+    }
+    .accordion.open .acc-body {
+      display: flex;
+    }
+
+    /* Controls */
+    .ctrl-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .ctrl-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--text-dim);
+    }
+    .ctrl-val {
+      font-family: var(--mono-font);
+      font-size: 10.5px;
+      color: #bcecff;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 4px;
+      border-radius: 99px;
+      background: rgba(155, 215, 255, 0.18);
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #7eeeff;
+      border: 2px solid #09131e;
+      box-shadow: 0 0 10px rgba(56, 232, 255, 0.65);
+      cursor: pointer;
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #7eeeff;
+      border: 2px solid #09131e;
+      box-shadow: 0 0 10px rgba(56, 232, 255, 0.65);
+      cursor: pointer;
+    }
+
+    select, input[type="text"] {
+      width: 100%;
+      padding: 6px 8px;
+      border-radius: 6px;
+      border: 1px solid rgba(155, 215, 255, 0.2);
+      background: rgba(6, 11, 18, 0.85);
+      color: #ebf7ff;
+      font-family: var(--ui-font);
+      font-size: 11px;
+      outline: none;
+    }
+    select:focus, input[type="text"]:focus {
+      border-color: var(--accent);
+    }
+    input[type="text"].mono {
+      font-family: var(--mono-font);
+    }
+
+    .pill-row {
+      display: flex;
+      gap: 4px;
+    }
+    .btn-pill {
+      flex: 1;
+      padding: 5px 6px;
+      border-radius: 6px;
+      border: 1px solid rgba(155, 215, 255, 0.16);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text-dim);
+      font-size: 10.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .btn-pill:hover {
+      background: rgba(255, 255, 255, 0.09);
+      color: #f0f9ff;
+    }
+    .btn-pill.active {
+      background: rgba(56, 232, 255, 0.16);
+      border-color: rgba(56, 232, 255, 0.44);
+      color: #7eeeff;
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 7px 10px;
+      border-radius: 7px;
+      border: 1px solid rgba(56, 232, 255, 0.5);
+      background: linear-gradient(135deg, rgba(56, 232, 255, 0.22), rgba(168, 85, 247, 0.22));
+      color: #f0fbff;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .btn-primary:hover {
+      background: linear-gradient(135deg, rgba(56, 232, 255, 0.34), rgba(168, 85, 247, 0.34));
+      box-shadow: 0 0 16px rgba(56, 232, 255, 0.24);
+    }
+
+    .seed-row {
+      display: flex;
+      gap: 5px;
+    }
+    .btn-icon {
+      padding: 0 10px;
+      border-radius: 6px;
+      border: 1px solid rgba(155, 215, 255, 0.2);
+      background: rgba(255, 255, 255, 0.05);
+      color: #e2f5ff;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .btn-icon:hover {
+      border-color: var(--accent);
+      background: rgba(56, 232, 255, 0.12);
+    }
+
+    .cam-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+    }
+    .cam-grid .dock-btn {
+      min-width: 0;
+      padding: 6px 4px;
+      background: rgba(255, 255, 255, 0.03);
+      border-color: rgba(155, 215, 255, 0.12);
+    }
+
+    .link-reset {
+      background: none;
+      border: none;
+      color: var(--text-dim);
+      font-size: 10.5px;
+      text-decoration: underline;
+      cursor: pointer;
+      align-self: center;
+      margin-top: 2px;
+    }
+    .link-reset:hover {
+      color: #7eeeff;
+    }
+
+    /* WebGL Fallback */
+    #webgl-error {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: #060b14;
+      color: #e8f4fc;
+      padding: 24px;
+      text-align: center;
+    }
+    .err-box {
+      max-width: 420px;
+      background: var(--bg-glass-strong);
+      border: 1px solid var(--border-accent);
+      border-radius: 12px;
+      padding: 24px;
+    }
+
+    @media (max-width: 720px) {
+      #editor-panel {
+        width: calc(100vw - 28px);
+        max-height: 55vh;
+        top: 56px;
+        bottom: auto;
+      }
+      #hud-bottom-left {
+        display: none;
+      }
+      .dock-btn {
+        min-width: 48px;
+        padding: 5px 5px;
+        font-size: 9px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="viewport"></canvas>
+
+  <!-- Top-left minimal HUD pill -->
+  <div id="hud-top-left">
+    <div class="hud-card">
+      <div class="badge-unofficial">UNOFFICIAL CONCEPT DEMO</div>
+      <div class="hud-title">Pandora Edition · 3D World Generator</div>
+      <div class="hud-stats">
+        <span class="hud-stat">FPS <strong id="stat-fps">--</strong></span>
+        <span class="hud-stat">SEED <strong id="stat-seed">MOARA-77</strong></span>
+        <span class="hud-stat">INST <strong id="stat-inst">--</strong></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom-left hint -->
+  <div id="hud-bottom-left">
+    Drag to orbit · Scroll to zoom · Click ground/water for ripples · Keys 1–6 cameras · WASD in Walk mode
+  </div>
+
+  <!-- Resume Autopilot pill (shown when manual input interrupts Flight/Drift/Tour) -->
+  <button id="resume-auto-pill" type="button">
+    <span id="resume-auto-label">Resume Flight</span>
+  </button>
+
+  <!-- Bottom-center Camera Dock -->
+  <div id="camera-dock" role="toolbar" aria-label="Camera Modes">
+    <button class="dock-btn" data-cam="overhead" title="Overhead (1)">
+      <span class="dock-hotkey">1</span>
+      <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="12" cy="12" r="3"/></svg>
+      <span>Overhead</span>
+    </button>
+    <button class="dock-btn active" data-cam="orbit" title="Orbit (2)">
+      <span class="dock-hotkey">2</span>
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><ellipse cx="12" cy="12" rx="10" ry="4.5" transform="rotate(-18 12 12)"/></svg>
+      <span>Orbit</span>
+    </button>
+    <button class="dock-btn" data-cam="walk" title="Valley Walk (3)">
+      <span class="dock-hotkey">3</span>
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><path d="M9 20l2-6-2-3 4-2 2 3 3 1M11 14l4 6"/></svg>
+      <span>Walk</span>
+    </button>
+    <button class="dock-btn" data-cam="flight" title="Aerial Flight (4)">
+      <span class="dock-hotkey">4</span>
+      <svg viewBox="0 0 24 24"><path d="M2 12l20-7-7 20-3-8-10-5z"/></svg>
+      <span>Flight</span>
+    </button>
+    <button class="dock-btn" data-cam="river" title="River Drift (5)">
+      <span class="dock-hotkey">5</span>
+      <svg viewBox="0 0 24 24"><path d="M3 16c2.5-2 4.5-2 7 0s4.5 2 7 0 4.5-2 4 0M3 20c2.5-2 4.5-2 7 0s4.5 2 7 0 4.5-2 4 0M6 12l6-7 6 7z"/></svg>
+      <span>River</span>
+    </button>
+    <button class="dock-btn" data-cam="tour" title="Auto Tour (6)">
+      <span class="dock-hotkey">6</span>
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polygon points="10,8 16,12 10,16" fill="currentColor" stroke="none"/></svg>
+      <span>Tour</span>
+    </button>
+  </div>
+
+  <!-- Right-hand Panel Toggle -->
+  <button id="panel-toggle" type="button">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
+    <span>Controls</span>
+  </button>
+
+  <!-- Right-hand Floating Glass Editor Panel -->
+  <aside id="editor-panel" aria-label="World Editor Panel">
+    <div class="panel-header">
+      <span>World Inspector</span>
+      <span id="panel-clock" style="font-family:var(--mono-font);color:#7eeeff;">18:36</span>
+    </div>
+    <div class="panel-scroll">
+
+      <!-- Landform -->
+      <div class="accordion open">
+        <button class="acc-header" type="button">
+          <span class="acc-title"><span class="acc-dot" style="background:#38e8ff;box-shadow:0 0 8px #38e8ff;"></span>Landform</span>
+          <span class="acc-chevron">▾</span>
+        </button>
+        <div class="acc-body">
+          <div class="ctrl-row">
+            <div class="ctrl-label"><span>Floating Mountains</span><span class="ctrl-val" id="val-mountainCount">12</span></div>
+            <input type="range" id="inp-mountainCount" min="5" max="22" step="1" value="12" />
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-label"><span>Altitude</span><span class="ctrl-val" id="val-altitude">1.05</span></div>
+            <input type="range" id="inp-altitude" min="0.6" max="1.8" step="0.05" value="1.05" />
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-label"><span>Size Variation</span><span class="ctrl-val" id="val-sizeVar">0.70</span></div>
+            <input type="range" id="inp-sizeVar" min="0.2" max="1.2" step="0.05" value="0.70" />
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-label"><span>Waterfall Strength</span><span class="ctrl-val" id="val-waterfall">1.00</span></div>
+            <input type="range" id="inp-waterfall" min="0" max="1.5" step="0.05" value="1.00" />
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-label"><span>Terrain Roughness</span><span class="ctrl-val" id="val-roughness">1.00</span></div>
+            <input type="range" id="inp-roughness" min="0.4" max="1.8" step="0.05" value="1.00" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Ecology -->
+      <div class="accordion open">
+        <button class="acc-header" type="button">
+          <span class="acc-title"><span class="acc-dot" style="background:#34d399;box-shadow:0 0 8px #34d399;"></span>Ecology</span>
+          <span class="acc-chevron">▾</span>
+        </button>
+        <div class="acc-body">
+          <div class="ctrl-row">
+            <div class="ctrl-label"><span>Vegetation Density</span><span class="ctrl-val" id="val-vegDensity">1.00</span></div>
+            <input type="range" id="inp-vegDensity" min="0.3" max="1.6" step="0.05" value="1.00" />
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-label"><span>Species Diversity</span><span class="ctrl-val" id="val-diversity">0.65</span></div>
+            <input type="range" id="inp-diversity" min="0.1" max="1.0" step="0.05" value="0.65" />
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-label"><span>Water-to-Greenery Ratio</span><span class="ctrl-val" id="val-waterRatio">0.46</span></div>
+            <input type="range" id="inp-waterRatio" min="0.15" max="0.85" step="0.02" value="0.46" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Bioluminescence -->
+      <div class="accordion open">
+        <button class="acc-header" type="button">
+          <span class="acc-title"><span class="acc-dot" style="background:#a855f7;box-shadow:0 0 8px #a855f7;"></span>Bioluminescence</span>
+          <span class="acc-chevron">▾</span>
+        </button>
+        <div class="acc-body">
+          <div class="ctrl-row">
+            <div class="ctrl-label"><span>Intensity</span><span class="ctrl-val" id="val-bioIntensity">1.15</span></div>
+            <input type="range" id="inp-bioIntensity" min="0" max="2.0" step="0.05" value="1.15" />
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-label"><span>Palette</span></div>
+            <select id="inp-palette">
+              <option value="cyanViolet">Cyan · Violet · Magenta</option>
+              <option value="tealOrchid">Abyssal Teal · Orchid</option>
+              <option value="emeraldIndigo">Biolum Emerald · Indigo</option>
+              <option value="coralAzure">Twilight Coral · Azure</option>
+            </select>
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-label"><span>Pulse Rhythm</span><span class="ctrl-val" id="val-pulseSpeed">1.00</span></div>
+            <input type="range" id="inp-pulseSpeed" min="0.2" max="2.5" step="0.05" value="1.00" />
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-label"><span>Ripple Radius</span><span class="ctrl-val" id="val-rippleRadius">18</span></div>
+            <input type="range" id="inp-rippleRadius" min="6" max="32" step="1" value="18" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Atmosphere -->
+      <div class="accordion open">
+        <button class="acc-header" type="button">
+          <span class="acc-title"><span class="acc-dot" style="background:#f59e0b;box-shadow:0 0 8px #f59e0b;"></span>Atmosphere</span>
+          <span class="acc-chevron">▾</span>
+        </button>
+        <div class="acc-body">
+          <div class="ctrl-row">
+            <div class="ctrl-label"><span>Time of Day</span><span class="ctrl-val" id="val-timeOfDay">18.60</span></div>
+            <input type="range" id="inp-timeOfDay" min="0" max="24" step="0.05" value="18.6" />
+          </div>
+          <div class="pill-row">
+            <button class="btn-pill" id="btn-preset-day" type="button">Day</button>
+            <button class="btn-pill active" id="btn-preset-dusk" type="button">Dusk</button>
+            <button class="btn-pill" id="btn-preset-night" type="button">Night</button>
+            <button class="btn-pill" id="btn-autoplay-time" type="button">Play</button>
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-label"><span>Fog Density</span><span class="ctrl-val" id="val-fog">0.85</span></div>
+            <input type="range" id="inp-fog" min="0.1" max="1.8" step="0.05" value="0.85" />
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-label"><span>Floating Spores</span><span class="ctrl-val" id="val-spores">1.00</span></div>
+            <input type="range" id="inp-spores" min="0" max="1.6" step="0.05" value="1.00" />
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-label"><span>Rain</span><span class="ctrl-val" id="val-rain">0.00</span></div>
+            <input type="range" id="inp-rain" min="0" max="1.0" step="0.02" value="0.00" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Lighting -->
+      <div class="accordion">
+        <button class="acc-header" type="button">
+          <span class="acc-title"><span class="acc-dot" style="background:#facc15;box-shadow:0 0 8px #facc15;"></span>Lighting</span>
+          <span class="acc-chevron">▾</span>
+        </button>
+        <div class="acc-body">
+          <div class="ctrl-row">
+            <div class="ctrl-label"><span>Exposure</span><span class="ctrl-val" id="val-exposure">1.05</span></div>
+            <input type="range" id="inp-exposure" min="0.5" max="1.8" step="0.05" value="1.05" />
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-label"><span>Ambient Fill</span><span class="ctrl-val" id="val-ambientFill">1.05</span></div>
+            <input type="range" id="inp-ambientFill" min="0.3" max="1.8" step="0.05" value="1.05" />
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-label"><span>Key Light Power</span><span class="ctrl-val" id="val-keyPower">1.05</span></div>
+            <input type="range" id="inp-keyPower" min="0.2" max="2.0" step="0.05" value="1.05" />
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-label"><span>Key Light Height</span><span class="ctrl-val" id="val-keyHeight">0.00</span></div>
+            <input type="range" id="inp-keyHeight" min="-0.3" max="0.6" step="0.02" value="0.00" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Camera -->
+      <div class="accordion">
+        <button class="acc-header" type="button">
+          <span class="acc-title"><span class="acc-dot" style="background:#60a5fa;box-shadow:0 0 8px #60a5fa;"></span>Camera</span>
+          <span class="acc-chevron">▾</span>
+        </button>
+        <div class="acc-body">
+          <div class="cam-grid">
+            <button class="dock-btn" data-cam="overhead">Overhead</button>
+            <button class="dock-btn active" data-cam="orbit">Orbit</button>
+            <button class="dock-btn" data-cam="walk">Walk</button>
+            <button class="dock-btn" data-cam="flight">Flight</button>
+            <button class="dock-btn" data-cam="river">River</button>
+            <button class="dock-btn" data-cam="tour">Tour</button>
+          </div>
+          <div class="pill-row">
+            <button class="btn-pill" id="btn-reset-view" type="button">Reset View</button>
+            <button class="btn-pill" id="btn-resume-panel" type="button">Resume Auto</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- World & Quality -->
+      <div class="accordion open">
+        <button class="acc-header" type="button">
+          <span class="acc-title"><span class="acc-dot" style="background:#f43f8e;box-shadow:0 0 8px #f43f8e;"></span>World &amp; Quality</span>
+          <span class="acc-chevron">▾</span>
+        </button>
+        <div class="acc-body">
+          <div class="ctrl-row">
+            <div class="ctrl-label"><span>Quality Preset</span></div>
+            <select id="inp-quality">
+              <option value="low">Low (Performance)</option>
+              <option value="medium" selected>Medium (Balanced)</option>
+              <option value="high">High (Showcase)</option>
+            </select>
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-label"><span>World Seed</span></div>
+            <div class="seed-row">
+              <input type="text" id="inp-seed" class="mono" value="MOARA-77" />
+              <button class="btn-icon" id="btn-rand-seed" type="button" title="Randomize Seed">🎲</button>
+            </div>
+          </div>
+          <button class="btn-primary" id="btn-regenerate" type="button">Regenerate World</button>
+          <button class="btn-pill" id="btn-screenshot" type="button">Screenshot PNG</button>
+          <button class="link-reset" id="btn-reset-defaults" type="button">Reset Defaults</button>
+        </div>
+      </div>
+
+    </div>
+  </aside>
+
+  <!-- WebGL Error Fallback -->
+  <div id="webgl-error">
+    <div class="err-box">
+      <h2 style="margin-bottom:8px;color:#7eeeff;">WebGL Unavailable</h2>
+      <p style="font-size:13px;color:rgba(232,244,252,0.75);line-height:1.5;">
+        This procedural 3D world generator requires WebGL hardware acceleration. Please try a modern browser or enable WebGL in your settings.
+      </p>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+    import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+    import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+    import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+    // =========================================================================
+    // 1. DETERMINISTIC SEEDED PRNG & NOISE ENGINE (zero Math.random in world gen)
+    // =========================================================================
+    function cyrb128(str) {
+      let h1 = 1779033703, h2 = 3144134277, h3 = 1013904242, h4 = 2773480762;
+      for (let i = 0, k; i < str.length; i++) {
+        k = str.charCodeAt(i);
+        h1 = h2 ^ Math.imul(h1 ^ k, 597399067);
+        h2 = h3 ^ Math.imul(h2 ^ k, 2869860233);
+        h3 = h4 ^ Math.imul(h3 ^ k, 951274213);
+        h4 = h1 ^ Math.imul(h4 ^ k, 2716044179);
+      }
+      h1 = Math.imul(h3 ^ (h1 >>> 18), 597399067);
+      h2 = Math.imul(h4 ^ (h2 >>> 22), 2869860233);
+      h3 = Math.imul(h1 ^ (h3 >>> 17), 951274213);
+      h4 = Math.imul(h2 ^ (h4 >>> 19), 2716044179);
+      return [(h1 ^ h2 ^ h3 ^ h4) >>> 0, (h2 ^ h1) >>> 0, (h3 ^ h1) >>> 0, (h4 ^ h1) >>> 0];
+    }
+
+    function mulberry32(a) {
+      return function() {
+        let t = a += 0x6D2B79F5;
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function createRng(seedStr) {
+      const h = cyrb128(String(seedStr));
+      const fn = mulberry32(h[0]);
+      fn.range = (min, max) => min + fn() * (max - min);
+      fn.int = (min, max) => Math.floor(min + fn() * (max - min + 1));
+      return fn;
+    }
+
+    class Noise2D {
+      constructor(seedStr) {
+        const rng = createRng(seedStr + ':perm');
+        this.p = new Uint8Array(512);
+        const perm = new Uint8Array(256);
+        for (let i = 0; i < 256; i++) perm[i] = i;
+        for (let i = 255; i > 0; i--) {
+          const j = Math.floor(rng() * (i + 1));
+          const tmp = perm[i]; perm[i] = perm[j]; perm[j] = tmp;
+        }
+        for (let i = 0; i < 512; i++) this.p[i] = perm[i & 255];
+      }
+      fade(t) { return t * t * t * (t * (t * 6 - 15) + 10); }
+      lerp(t, a, b) { return a + t * (b - a); }
+      grad(hash, x, y) {
+        const h = hash & 7;
+        const u = h < 4 ? x : y;
+        const v = h < 4 ? y : x;
+        return ((h & 1) ? -u : u) + ((h & 2) ? -2.0 * v : 2.0 * v);
+      }
+      val(x, y) {
+        const X = Math.floor(x) & 255;
+        const Y = Math.floor(y) & 255;
+        x -= Math.floor(x);
+        y -= Math.floor(y);
+        const u = this.fade(x);
+        const v = this.fade(y);
+        const aa = this.p[this.p[X] + Y];
+        const ab = this.p[this.p[X] + Y + 1];
+        const ba = this.p[this.p[X + 1] + Y];
+        const bb = this.p[this.p[X + 1] + Y + 1];
+        const r = this.lerp(v,
+          this.lerp(u, this.grad(aa, x, y), this.grad(ba, x - 1, y)),
+          this.lerp(u, this.grad(ab, x, y - 1), this.grad(bb, x - 1, y - 1))
+        );
+        return r * 0.45;
+      }
+      fbm(x, y, octaves = 4, lacunarity = 2.02, gain = 0.5) {
+        let sum = 0, amp = 0.5, freq = 1, norm = 0;
+        for (let i = 0; i < octaves; i++) {
+          sum += this.val(x * freq, y * freq) * amp;
+          norm += amp;
+          freq *= lacunarity;
+          amp *= gain;
+        }
+        return sum / norm;
+      }
+      ridged(x, y, octaves = 4) {
+        let sum = 0, amp = 0.5, freq = 1, norm = 0;
+        for (let i = 0; i < octaves; i++) {
+          const n = 1.0 - Math.abs(this.val(x * freq, y * freq) * 1.8);
+          sum += Math.max(0, n) * Math.max(0, n) * amp;
+          norm += amp;
+          freq *= 2.1;
+          amp *= 0.5;
+        }
+        return sum / norm;
+      }
+    }
+
+    // =========================================================================
+    // 2. STATE, PALETTES & DEFAULTS
+    // =========================================================================
+    const PALETTES = {
+      cyanViolet: {
+        a: new THREE.Color('#27f0ff'),
+        b: new THREE.Color('#9d4edd'),
+        c: new THREE.Color('#ff3d8d')
+      },
+      tealOrchid: {
+        a: new THREE.Color('#1de9b6'),
+        b: new THREE.Color('#c084fc'),
+        c: new THREE.Color('#38bdf8')
+      },
+      emeraldIndigo: {
+        a: new THREE.Color('#34d399'),
+        b: new THREE.Color('#6366f1'),
+        c: new THREE.Color('#22d3ee')
+      },
+      coralAzure: {
+        a: new THREE.Color('#fb7185'),
+        b: new THREE.Color('#38bdf8'),
+        c: new THREE.Color('#f59e0b')
+      }
+    };
+
+    const DEFAULTS = {
+      mountainCount: 12,
+      altitude: 1.05,
+      sizeVar: 0.70,
+      waterfall: 1.00,
+      roughness: 1.00,
+      vegDensity: 1.00,
+      diversity: 0.65,
+      waterRatio: 0.46,
+      bioIntensity: 1.15,
+      palette: 'cyanViolet',
+      pulseSpeed: 1.00,
+      rippleRadius: 18,
+      timeOfDay: 18.6,
+      autoPlayTime: false,
+      fog: 0.85,
+      spores: 1.00,
+      rain: 0.00,
+      exposure: 1.05,
+      ambientFill: 1.05,
+      keyPower: 1.05,
+      keyHeight: 0.00,
+      quality: 'medium',
+      seed: 'MOARA-77'
+    };
+
+    const state = { ...DEFAULTS };
+
+    // Shared GPU uniforms updated every frame
+    const MAX_RIPPLES = 12;
+    const rippleArray = Array.from({ length: MAX_RIPPLES }, () => new THREE.Vector4(9999, 9999, -100, 1));
+    let rippleWriteIdx = 0;
+
+    const sharedUniforms = {
+      uTime: { value: 0 },
+      uNightFactor: { value: 0.55 },
+      uBioIntensity: { value: state.bioIntensity },
+      uPulseSpeed: { value: state.pulseSpeed },
+      uBioColorA: { value: PALETTES[state.palette].a.clone() },
+      uBioColorB: { value: PALETTES[state.palette].b.clone() },
+      uBioColorC: { value: PALETTES[state.palette].c.clone() },
+      uSunDir: { value: new THREE.Vector3(0.6, 0.3, -0.7).normalize() },
+      uKeyColor: { value: new THREE.Color('#ffcf96') },
+      uAmbientColor: { value: new THREE.Color('#3a5470') },
+      uFogColor: { value: new THREE.Color('#1d2e47') },
+      uFogDensity: { value: 0.0042 },
+      uWaterLevel: { value: 0.0 },
+      uRain: { value: 0.0 },
+      uRipples: { value: rippleArray }
+    };
+
+    // =========================================================================
+    // 3. THREE.JS RENDERER, SCENE, POST-PROCESSING
+    // =========================================================================
+    const canvas = document.getElementById('viewport');
+    let renderer;
+    try {
+      renderer = new THREE.WebGLRenderer({
+        canvas,
+        antialias: true,
+        powerPreference: 'high-performance',
+        preserveDrawingBuffer: true
+      });
+    } catch (err) {
+      document.getElementById('webgl-error').style.display = 'flex';
+      throw err;
+    }
+
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = state.exposure;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0x1d2e47, 0.0042);
+
+    const camera = new THREE.PerspectiveCamera(56, window.innerWidth / window.innerHeight, 0.25, 650);
+    camera.position.set(42, 26, 62);
+
+    const controls = new OrbitControls(camera, canvas);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.maxPolarAngle = Math.PI * 0.495;
+    controls.minDistance = 4;
+    controls.maxDistance = 190;
+    controls.target.set(0, 8, -4);
+
+    // Post-processing Composer with Bloom
+    const composer = new EffectComposer(renderer);
+    const renderPass = new RenderPass(scene, camera);
+    composer.addPass(renderPass);
+
+    const bloomPass = new UnrealBloomPass(
+      new THREE.Vector2(window.innerWidth, window.innerHeight),
+      0.34,
+      0.62,
+      0.72
+    );
+    composer.addPass(bloomPass);
+
+    const outputPass = new OutputPass();
+    composer.addPass(outputPass);
+
+    // Lights
+    const hemiLight = new THREE.HemisphereLight(0x88b4e8, 0x1c3024, 0.85);
+    scene.add(hemiLight);
+
+    const keyLight = new THREE.DirectionalLight(0xffcf96, 1.8);
+    keyLight.position.set(60, 48, -50);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(2048, 2048);
+    keyLight.shadow.camera.near = 10;
+    keyLight.shadow.camera.far = 260;
+    const shDim = 110;
+    keyLight.shadow.camera.left = -shDim;
+    keyLight.shadow.camera.right = shDim;
+    keyLight.shadow.camera.top = shDim;
+    keyLight.shadow.camera.bottom = -shDim;
+    keyLight.shadow.bias = -0.0005;
+    scene.add(keyLight);
+
+    // Soft cave/valley local accent light for River Drift
+    const caveLight = new THREE.PointLight(0x38e8ff, 3.2, 42, 1.6);
+    scene.add(caveLight);
+
+    function applyQualitySettings() {
+      const q = state.quality;
+      const dpr = q === 'high' ? Math.min(window.devicePixelRatio || 1, 2)
+                : q === 'medium' ? Math.min(window.devicePixelRatio || 1, 1.5)
+                : 1.0;
+      renderer.setPixelRatio(dpr);
+      renderer.setSize(window.innerWidth, window.innerHeight, false);
+      composer.setSize(window.innerWidth, window.innerHeight);
+
+      const shadowSz = q === 'high' ? 2048 : q === 'medium' ? 1024 : 512;
+      if (keyLight.shadow.mapSize.x !== shadowSz) {
+        keyLight.shadow.mapSize.set(shadowSz, shadowSz);
+        if (keyLight.shadow.map) {
+          keyLight.shadow.map.dispose();
+          keyLight.shadow.map = null;
+        }
+      }
+      bloomPass.enabled = (q !== 'low');
+    }
+
+    // =========================================================================
+    // 4. PROCEDURAL SKY DOME (Sun, Ringed Moon, Stars, Rayleigh/Mie Gradient)
+    // =========================================================================
+    let skyMesh;
+    function buildSkyDome() {
+      const geo = new THREE.SphereGeometry(420, 48, 32);
+      const mat = new THREE.ShaderMaterial({
+        side: THREE.BackSide,
+        depthWrite: false,
+        uniforms: {
+          uTime: sharedUniforms.uTime,
+          uSunDir: sharedUniforms.uSunDir,
+          uNightFactor: sharedUniforms.uNightFactor,
+          uZenithColor: { value: new THREE.Color('#132445') },
+          uHorizonColor: { value: new THREE.Color('#3b4e70') },
+          uGlowColor: { value: new THREE.Color('#ff8f5c') },
+          uFogColor: sharedUniforms.uFogColor
+        },
+        vertexShader: `
+          varying vec3 vWorldDir;
+          void main() {
+            vec4 wp = modelMatrix * vec4(position, 1.0);
+            vWorldDir = normalize(position);
+            gl_Position = projectionMatrix * viewMatrix * wp;
+          }
+        `,
+        fragmentShader: `
+          uniform float uTime;
+          uniform vec3 uSunDir;
+          uniform float uNightFactor;
+          uniform vec3 uZenithColor;
+          uniform vec3 uHorizonColor;
+          uniform vec3 uGlowColor;
+          varying vec3 vWorldDir;
+
+          float hash3(vec3 p) {
+            p = fract(p * 0.3183099 + 0.1);
+            p *= 17.0;
+            return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+          }
+
+          void main() {
+            vec3 dir = normalize(vWorldDir);
+            float h = clamp(dir.y, 0.0, 1.0);
+
+            // Sky gradient
+            vec3 col = mix(uHorizonColor, uZenithColor, pow(h, 0.58));
+
+            // Sun / dusk glow
+            float sunDot = max(dot(dir, normalize(uSunDir)), 0.0);
+            float sunMie = pow(sunDot, 5.0) * 0.55;
+            float sunDisc = smoothstep(0.9965, 0.9988, sunDot);
+            col += uGlowColor * sunMie * (1.0 - uNightFactor * 0.65);
+            col += vec3(1.0, 0.94, 0.82) * sunDisc * (1.0 - uNightFactor * 0.9);
+
+            // Faint teal/violet nebula veil at night
+            float neb = sin(dir.x * 4.2 + dir.z * 2.5) * cos(dir.y * 5.0 - dir.x * 1.8) * 0.5 + 0.5;
+            col += vec3(0.08, 0.22, 0.30) * pow(neb, 3.0) * uNightFactor * smoothstep(0.05, 0.5, h);
+
+            // Twinkling stars
+            if (uNightFactor > 0.12 && h > 0.04) {
+              vec3 sp = floor(dir * 260.0);
+              float star = hash3(sp);
+              if (star > 0.9945) {
+                float tw = 0.65 + 0.35 * sin(uTime * 2.2 + star * 90.0);
+                float br = smoothstep(0.9945, 0.9999, star) * tw * uNightFactor * smoothstep(0.04, 0.28, h);
+                col += vec3(0.75, 0.92, 1.0) * br * 1.6;
+              }
+            }
+
+            // Fictional banded gas-giant moon in upper sky
+            vec3 moonDir = normalize(vec3(-0.55, 0.44, -0.71));
+            float mDot = dot(dir, moonDir);
+            if (mDot > 0.96) {
+              vec3 up = vec3(0.0, 1.0, 0.0);
+              vec3 right = normalize(cross(up, moonDir));
+              vec3 mUp = cross(moonDir, right);
+              vec2 uv = vec2(dot(dir - moonDir, right), dot(dir - moonDir, mUp)) / 0.135;
+              float r2 = dot(uv, uv);
+              if (r2 < 1.0) {
+                float nz = sqrt(1.0 - r2);
+                vec3 mNorm = normalize(uv.x * right + uv.y * mUp + nz * moonDir);
+                float bands = sin(uv.y * 14.0 + sin(uv.x * 3.0) * 0.8) * 0.5 + 0.5;
+                vec3 gasCol = mix(vec3(0.24, 0.44, 0.64), vec3(0.62, 0.78, 0.88), bands);
+                float lit = clamp(dot(mNorm, normalize(uSunDir)) * 0.7 + 0.45, 0.2, 1.0);
+                col = mix(col, gasCol * lit * (0.65 + 0.45 * uNightFactor), smoothstep(1.0, 0.92, r2));
+              }
+            }
+
+            gl_FragColor = vec4(col, 1.0);
+          }
+        `
+      });
+      skyMesh = new THREE.Mesh(geo, mat);
+      scene.add(skyMesh);
+    }
+    buildSkyDome();
+
+    // =========================================================================
+    // 5. PROCEDURAL TEXTURES (CanvasTexture PBR maps - zero external URLs)
+    // =========================================================================
+    function makeRustConcreteTexture(seedStr) {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      const rng = createRng(seedStr);
+      ctx.fillStyle = '#4f565c';
+      ctx.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 600; i++) {
+        const x = rng() * 256, y = rng() * 256, r = rng.range(4, 22);
+        ctx.fillStyle = rng() > 0.52 ? `rgba(116, 68, 42, ${rng.range(0.08, 0.24)})` : `rgba(48, 72, 54, ${rng.range(0.06, 0.22)})`;
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.strokeStyle = 'rgba(20, 24, 28, 0.25)';
+      for (let i = 0; i < 24; i++) {
+        ctx.beginPath();
+        ctx.moveTo(rng() * 256, 0);
+        ctx.lineTo(rng() * 256, 256);
+        ctx.stroke();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      return tex;
+    }
+
+    function makeSoftGlowSpriteTexture() {
+      const c = document.createElement('canvas');
+      c.width = 128; c.height = 128;
+      const ctx = c.getContext('2d');
+      const g = ctx.createRadialGradient(64, 64, 2, 64, 64, 62);
+      g.addColorStop(0.0, 'rgba(255,255,255,0.95)');
+      g.addColorStop(0.32, 'rgba(190,238,255,0.45)');
+      g.addColorStop(0.68, 'rgba(120,200,255,0.12)');
+      g.addColorStop(1.0, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 128, 128);
+      return new THREE.CanvasTexture(c);
+    }
+    const glowSpriteTex = makeSoftGlowSpriteTexture();
+
+    // =========================================================================
+    // 6. WORLD REGISTRY, COLLISION & DISPOSAL
+    // =========================================================================
+    const worldGroup = new THREE.Group();
+    scene.add(worldGroup);
+
+    const WORLD_SIZE = 260;
+    const HALF_WORLD = WORLD_SIZE / 2;
+
+    let terrainMesh = null;
+    let waterMesh = null;
+    let riverCurve = null;
+    let flightCurve = null;
+    let pathPoints = [];
+    let drumPlazaPos = new THREE.Vector3(14, 0, 22);
+    let waterLevel = 0.0;
+
+    // Collision registries for Aerial Flight
+    let floatingIslands = []; // { x, y, z, topY, bottomY, maxR }
+    let archSegments = [];    // { a: Vector3, b: Vector3, radius }
+    let animatedVines = [];
+    let animatedLanterns = [];
+    let waterfallMaterials = [];
+    let sporePoints = null;
+    let rainLines = null;
+    let totalInstances = 0;
+
+    // Active noise instance for terrain height query
+    let activeTerrainNoise = null;
+    let activePathNoise = null;
+
+    function disposeGroup(group) {
+      while (group.children.length > 0) {
+        const obj = group.children[0];
+        group.remove(obj);
+        obj.traverse((child) => {
+          if (child.geometry) child.geometry.dispose();
+          if (child.material) {
+            const mats = Array.isArray(child.material) ? child.material : [child.material];
+            mats.forEach((m) => {
+              if (m.map && m.map !== glowSpriteTex) m.map.dispose();
+              if (m.normalMap) m.normalMap.dispose();
+              m.dispose();
+            });
+          }
+        });
+      }
+      floatingIslands = [];
+      archSegments = [];
+      animatedVines = [];
+      animatedLanterns = [];
+      waterfallMaterials = [];
+      sporePoints = null;
+      rainLines = null;
+      totalInstances = 0;
+    }
+
+    function distToPolylineXZ(x, z, pts) {
+      let minD2 = Infinity;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const ax = pts[i].x, az = pts[i].z;
+        const bx = pts[i + 1].x, bz = pts[i + 1].z;
+        const vx = bx - ax, vz = bz - az;
+        const wx = x - ax, wz = z - az;
+        const len2 = vx * vx + vz * vz + 1e-6;
+        const t = Math.max(0, Math.min(1, (wx * vx + wz * vz) / len2));
+        const dx = x - (ax + vx * t);
+        const dz = z - (az + vz * t);
+        const d2 = dx * dx + dz * dz;
+        if (d2 < minD2) minD2 = d2;
+      }
+      return Math.sqrt(minD2);
+    }
+
+    let riverSamples = [];
+    function getTerrainHeight(x, z) {
+      if (!activeTerrainNoise) return 0;
+      const rough = state.roughness;
+      const rDist = Math.sqrt(x * x + z * z);
+      const normR = rDist / HALF_WORLD;
+
+      // Central lush basin + amphitheater perimeter cliffs
+      const basin = Math.pow(Math.max(0, normR - 0.38) / 0.62, 2.35) * 44.0;
+      const detail = activeTerrainNoise.fbm(x * 0.018, z * 0.018, 4) * 9.5 * rough;
+      const ridges = activeTerrainNoise.ridged(x * 0.028 + 11.4, z * 0.028 - 4.7, 3) * 10.5 * rough * smoothstep(0.28, 0.9, normR);
+      let h = basin + detail + ridges - 1.2;
+
+      // Winding river bed carving
+      const dRiver = distToPolylineXZ(x, z, riverSamples);
+      const riverWidth = 8.5 + (Math.max(0, 1.0 - Math.abs(z) / 55.0)) * 9.5;
+      if (dRiver < riverWidth + 10.0) {
+        const carve = 1.0 - smoothstep(riverWidth * 0.35, riverWidth + 8.0, dRiver);
+        h -= carve * (5.8 + 1.8 * smoothstep(0.0, 1.0, state.waterRatio));
+      }
+
+      // Flatten Drum Circle Plaza clearing gently
+      const dp = Math.hypot(x - drumPlazaPos.x, z - drumPlazaPos.z);
+      if (dp < 15) {
+        const t = 1.0 - smoothstep(6, 15, dp);
+        h = h * (1 - t) + (waterLevel + 2.3) * t;
+      }
+
+      return h;
+    }
+
+    function smoothstep(edge0, edge1, x) {
+      const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+      return t * t * (3 - 2 * t);
+    }
+
+    // =========================================================================
+    // 7. WORLD BUILDER (Terrain, Water, Floating Mountains, Arches, Cavern, Flora, Ruins)
+    // =========================================================================
+    function buildWorld() {
+      disposeGroup(worldGroup);
+
+      const seed = state.seed || 'MOARA-77';
+      const rngRiver = createRng(seed + ':river');
+      const rngMtn = createRng(seed + ':mountains');
+      const rngFlora = createRng(seed + ':flora');
+      const rngRuins = createRng(seed + ':ruins');
+      const rngPart = createRng(seed + ':particles');
+
+      activeTerrainNoise = new Noise2D(seed + ':terrain');
+      activePathNoise = new Noise2D(seed + ':path');
+
+      // Dynamic water level from Water-to-Greenery Ratio
+      waterLevel = -2.2 + (state.waterRatio - 0.15) * 4.4;
+      sharedUniforms.uWaterLevel.value = waterLevel;
+
+      // 1) Winding River Spline (CatmullRomCurve3)
+      const riverCtrl = [];
+      for (let i = 0; i <= 8; i++) {
+        const t = i / 8;
+        const z = -HALF_WORLD * 0.88 + t * WORLD_SIZE * 0.88;
+        const x = Math.sin(t * Math.PI * 2.1 + rngRiver.range(-0.4, 0.4)) * 28 + rngRiver.range(-8, 8);
+        riverCtrl.push(new THREE.Vector3(x, waterLevel, z));
+      }
+      riverCurve = new THREE.CatmullRomCurve3(riverCtrl);
+      riverSamples = riverCurve.getPoints(48);
+
+      // Place Drum Circle Plaza beside central pool
+      const midRiver = riverCurve.getPoint(0.55);
+      drumPlazaPos.set(midRiver.x + 22, waterLevel + 2.3, midRiver.z + 6);
+
+      // Winding walking path beside river
+      pathPoints = [];
+      for (let i = 0; i <= 32; i++) {
+        const t = i / 32;
+        const p = riverCurve.getPoint(t);
+        const side = 15 + activePathNoise.val(t * 4, 1.2) * 8;
+        pathPoints.push(new THREE.Vector3(p.x + side, 0, p.z));
+      }
+
+      // 2) Terrain Valley Mesh (Custom GLSL Shader with mycelium veins & live ripples)
+      const segs = state.quality === 'high' ? 160 : state.quality === 'medium' ? 130 : 100;
+      const tGeo = new THREE.PlaneGeometry(WORLD_SIZE, WORLD_SIZE, segs, segs);
+      tGeo.rotateX(-Math.PI / 2);
+
+      const posAttr = tGeo.attributes.position;
+      const pathDistArr = new Float32Array(posAttr.count);
+      const riverDistArr = new Float32Array(posAttr.count);
+      for (let i = 0; i < posAttr.count; i++) {
+        const x = posAttr.getX(i);
+        const z = posAttr.getZ(i);
+        const h = getTerrainHeight(x, z);
+        posAttr.setY(i, h);
+        pathDistArr[i] = distToPolylineXZ(x, z, pathPoints);
+        riverDistArr[i] = distToPolylineXZ(x, z, riverSamples);
+      }
+      tGeo.setAttribute('aPathDist', new THREE.BufferAttribute(pathDistArr, 1));
+      tGeo.setAttribute('aRiverDist', new THREE.BufferAttribute(riverDistArr, 1));
+      tGeo.computeVertexNormals();
+
+      const terrainMat = new THREE.ShaderMaterial({
+        uniforms: {
+          ...THREE.UniformsUtils.clone({}),
+          uTime: sharedUniforms.uTime,
+          uNightFactor: sharedUniforms.uNightFactor,
+          uBioIntensity: sharedUniforms.uBioIntensity,
+          uPulseSpeed: sharedUniforms.uPulseSpeed,
+          uBioColorA: sharedUniforms.uBioColorA,
+          uBioColorB: sharedUniforms.uBioColorB,
+          uBioColorC: sharedUniforms.uBioColorC,
+          uSunDir: sharedUniforms.uSunDir,
+          uKeyColor: sharedUniforms.uKeyColor,
+          uAmbientColor: sharedUniforms.uAmbientColor,
+          uFogColor: sharedUniforms.uFogColor,
+          uFogDensity: sharedUniforms.uFogDensity,
+          uWaterLevel: sharedUniforms.uWaterLevel,
+          uRain: sharedUniforms.uRain,
+          uRipples: sharedUniforms.uRipples
+        },
+        vertexShader: `
+          attribute float aPathDist;
+          attribute float aRiverDist;
+          varying vec3 vWorldPos;
+          varying vec3 vNormal;
+          varying float vPathDist;
+          varying float vRiverDist;
+          void main() {
+            vPathDist = aPathDist;
+            vRiverDist = aRiverDist;
+            vec4 wp = modelMatrix * vec4(position, 1.0);
+            vWorldPos = wp.xyz;
+            vNormal = normalize(normalMatrix * normal);
+            gl_Position = projectionMatrix * viewMatrix * wp;
+          }
+        `,
+        fragmentShader: `
+          uniform float uTime;
+          uniform float uNightFactor;
+          uniform float uBioIntensity;
+          uniform float uPulseSpeed;
+          uniform vec3 uBioColorA;
+          uniform vec3 uBioColorB;
+          uniform vec3 uBioColorC;
+          uniform vec3 uSunDir;
+          uniform vec3 uKeyColor;
+          uniform vec3 uAmbientColor;
+          uniform vec3 uFogColor;
+          uniform float uFogDensity;
+          uniform float uWaterLevel;
+          uniform float uRain;
+          uniform vec4 uRipples[${MAX_RIPPLES}];
+
+          varying vec3 vWorldPos;
+          varying vec3 vNormal;
+          varying float vPathDist;
+          varying float vRiverDist;
+
+          float hash2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+          float noise(vec2 p) {
+            vec2 i = floor(p); vec2 f = fract(p);
+            f = f * f * (3.0 - 2.0 * f);
+            return mix(mix(hash2(i), hash2(i + vec2(1,0)), f.x),
+                       mix(hash2(i + vec2(0,1)), hash2(i + vec2(1,1)), f.x), f.y);
+          }
+
+          void main() {
+            vec3 N = normalize(vNormal);
+            float slope = 1.0 - clamp(N.y, 0.0, 1.0);
+            float h = vWorldPos.y;
+            float n = noise(vWorldPos.xz * 0.14);
+
+            // Base natural daytime colors (emerald moss, damp canyon rock, warm trail, dark riverbed)
+            vec3 mossCol = mix(vec3(0.09, 0.24, 0.14), vec3(0.16, 0.34, 0.18), n);
+            vec3 rockCol = mix(vec3(0.15, 0.17, 0.20), vec3(0.24, 0.26, 0.29), n);
+            vec3 dirtCol = vec3(0.28, 0.22, 0.16);
+            vec3 bedCol = vec3(0.06, 0.11, 0.12);
+
+            vec3 albedo = mix(mossCol, rockCol, smoothstep(0.22, 0.56, slope));
+            float pathMask = 1.0 - smoothstep(1.6, 4.2, vPathDist);
+            albedo = mix(albedo, dirtCol, pathMask * 0.72 * (1.0 - smoothstep(0.28, 0.5, slope)));
+            float wetMask = 1.0 - smoothstep(uWaterLevel - 0.6, uWaterLevel + 0.9, h);
+            albedo = mix(albedo, bedCol, wetMask * 0.85);
+
+            // Glossy darkening during rain
+            albedo *= (1.0 - uRain * 0.18);
+
+            // Lighting (Lambert + hemisphere ambient)
+            float ndl = max(dot(N, normalize(uSunDir)), 0.0);
+            float ao = clamp(0.65 + 0.35 * smoothstep(-4.0, 14.0, h), 0.55, 1.0);
+            vec3 lit = albedo * (uAmbientColor * ao * 1.15 + uKeyColor * ndl * 0.95);
+
+            // Subtle bioluminescent mycelium network along paths, riverbanks & moss flats
+            float veinPattern = abs(sin(vWorldPos.x * 0.45 + noise(vWorldPos.xz * 0.2) * 3.8) *
+                                    cos(vWorldPos.z * 0.45 - noise(vWorldPos.xz * 0.25) * 3.5));
+            float vein = smoothstep(0.08, 0.015, veinPattern);
+            float bioArea = max(pathMask * 0.9, (1.0 - smoothstep(6.0, 16.0, vRiverDist)) * 0.75);
+            bioArea = max(bioArea, (1.0 - slope) * 0.28);
+            float pulse = 0.65 + 0.35 * sin(uTime * uPulseSpeed * 1.4 + vWorldPos.x * 0.08 + vWorldPos.z * 0.06);
+            vec3 bioCol = mix(uBioColorA, uBioColorB, smoothstep(-50.0, 50.0, vWorldPos.x));
+            lit += bioCol * vein * bioArea * pulse * uNightFactor * uBioIntensity * 0.68;
+
+            // Live click & footstep ripple rings
+            vec3 ripGlow = vec3(0.0);
+            for (int i = 0; i < ${MAX_RIPPLES}; i++) {
+              vec4 r = uRipples[i];
+              float age = uTime - r.z;
+              if (age >= 0.0 && age < 2.8) {
+                float d = length(vWorldPos.xz - r.xy);
+                float radius = (age / 2.8) * r.w;
+                float ring = smoothstep(1.3, 0.0, abs(d - radius));
+                float fade = 1.0 - (age / 2.8);
+                vec3 rCol = mix(uBioColorA, uBioColorC, mod(float(i), 2.0));
+                ripGlow += rCol * ring * fade * 1.45;
+              }
+            }
+            lit += ripGlow * max(0.35, uBioIntensity);
+
+            // Exponential fog matching sky horizon
+            float fogDist = length(cameraPosition - vWorldPos);
+            float fogFactor = 1.0 - exp(-uFogDensity * uFogDensity * fogDist * fogDist);
+            vec3 finalCol = mix(lit, uFogColor, clamp(fogFactor, 0.0, 1.0));
+            gl_FragColor = vec4(finalCol, 1.0);
+          }
+        `
+      });
+
+      terrainMesh = new THREE.Mesh(tGeo, terrainMat);
+      terrainMesh.receiveShadow = true;
+      terrainMesh.name = 'terrain';
+      worldGroup.add(terrainMesh);
+
+      // 3) Water Surface (Unified river & shallow pool plane with custom GLSL shader)
+      const wGeo = new THREE.PlaneGeometry(WORLD_SIZE * 0.92, WORLD_SIZE * 0.92, 96, 96);
+      wGeo.rotateX(-Math.PI / 2);
+      const wPos = wGeo.attributes.position;
+      const depthArr = new Float32Array(wPos.count);
+      for (let i = 0; i < wPos.count; i++) {
+        const x = wPos.getX(i);
+        const z = wPos.getZ(i);
+        depthArr[i] = Math.max(0, waterLevel - getTerrainHeight(x, z));
+      }
+      wGeo.setAttribute('aDepth', new THREE.BufferAttribute(depthArr, 1));
+
+      const waterMat = new THREE.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        uniforms: {
+          uTime: sharedUniforms.uTime,
+          uNightFactor: sharedUniforms.uNightFactor,
+          uBioIntensity: sharedUniforms.uBioIntensity,
+          uPulseSpeed: sharedUniforms.uPulseSpeed,
+          uBioColorA: sharedUniforms.uBioColorA,
+          uBioColorB: sharedUniforms.uBioColorB,
+          uBioColorC: sharedUniforms.uBioColorC,
+          uSunDir: sharedUniforms.uSunDir,
+          uKeyColor: sharedUniforms.uKeyColor,
+          uFogColor: sharedUniforms.uFogColor,
+          uFogDensity: sharedUniforms.uFogDensity,
+          uRipples: sharedUniforms.uRipples
+        },
+        vertexShader: `
+          attribute float aDepth;
+          uniform float uTime;
+          varying vec3 vWorldPos;
+          varying float vDepth;
+          void main() {
+            vDepth = aDepth;
+            vec3 p = position;
+            p.y += sin(p.x * 0.35 + uTime * 1.1) * cos(p.z * 0.28 + uTime * 0.9) * 0.08;
+            vec4 wp = modelMatrix * vec4(p, 1.0);
+            vWorldPos = wp.xyz;
+            gl_Position = projectionMatrix * viewMatrix * wp;
+          }
+        `,
+        fragmentShader: `
+          uniform float uTime;
+          uniform float uNightFactor;
+          uniform float uBioIntensity;
+          uniform float uPulseSpeed;
+          uniform vec3 uBioColorA;
+          uniform vec3 uBioColorB;
+          uniform vec3 uBioColorC;
+          uniform vec3 uSunDir;
+          uniform vec3 uKeyColor;
+          uniform vec3 uFogColor;
+          uniform float uFogDensity;
+          uniform vec4 uRipples[${MAX_RIPPLES}];
+
+          varying vec3 vWorldPos;
+          varying float vDepth;
+
+          void main() {
+            if (vDepth <= 0.01) discard;
+            vec3 V = normalize(cameraPosition - vWorldPos);
+            vec2 wp = vWorldPos.xz;
+            float w1 = sin(wp.x * 0.8 + uTime * 1.4) * cos(wp.y * 0.7 - uTime * 1.1);
+            float w2 = sin(wp.x * 1.9 - uTime * 2.1 + wp.y * 1.3);
+            vec3 N = normalize(vec3(w1 * 0.06 + w2 * 0.03, 1.0, w2 * 0.06 - w1 * 0.03));
+
+            float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.2);
+            vec3 shallowCol = vec3(0.08, 0.38, 0.42);
+            vec3 deepCol = vec3(0.03, 0.14, 0.24);
+            vec3 col = mix(shallowCol, deepCol, smoothstep(0.0, 4.5, vDepth));
+
+            // Sky reflection + sun specular
+            col = mix(col, uFogColor * 1.15, fresnel * 0.55);
+            vec3 H = normalize(normalize(uSunDir) + V);
+            float spec = pow(max(dot(N, H), 0.0), 64.0);
+            col += uKeyColor * spec * 0.85;
+
+            // Delicate shoreline foam
+            float foam = smoothstep(0.65, 0.05, vDepth);
+            col += vec3(0.75, 0.94, 1.0) * foam * 0.28;
+
+            // Bioluminescent plankton swirls at night
+            float swirl = sin(wp.x * 0.32 + sin(wp.y * 0.22 + uTime * 0.35) * 2.2) *
+                          cos(wp.y * 0.30 - uTime * 0.25);
+            float plankton = smoothstep(0.68, 0.96, swirl);
+            float pulse = 0.65 + 0.35 * sin(uTime * uPulseSpeed * 1.3);
+            col += mix(uBioColorA, uBioColorB, 0.5) * plankton * pulse * uNightFactor * uBioIntensity * 0.95;
+
+            // Interactive ripples
+            for (int i = 0; i < ${MAX_RIPPLES}; i++) {
+              vec4 r = uRipples[i];
+              float age = uTime - r.z;
+              if (age >= 0.0 && age < 2.8) {
+                float d = length(wp - r.xy);
+                float radius = (age / 2.8) * r.w;
+                float ring = smoothstep(1.2, 0.0, abs(d - radius));
+                float fade = 1.0 - (age / 2.8);
+                col += mix(uBioColorA, uBioColorC, mod(float(i), 2.0)) * ring * fade * 1.6;
+              }
+            }
+
+            float alpha = clamp(0.45 + smoothstep(0.0, 2.2, vDepth) * 0.44, 0.0, 0.9);
+            float fogDist = length(cameraPosition - vWorldPos);
+            float fogFactor = 1.0 - exp(-uFogDensity * uFogDensity * fogDist * fogDist);
+            col = mix(col, uFogColor, clamp(fogFactor, 0.0, 1.0));
+            gl_FragColor = vec4(col, alpha);
+          }
+        `
+      });
+      waterMesh = new THREE.Mesh(wGeo, waterMat);
+      waterMesh.position.y = waterLevel;
+      waterMesh.name = 'water';
+      worldGroup.add(waterMesh);
+
+      // 4) Floating Mountains (Hero Landmarks) + Vines + Waterfalls + Collision Envelopes
+      const rockMat = new THREE.MeshStandardMaterial({
+        color: 0x3b424c,
+        roughness: 0.92,
+        metalness: 0.05,
+        flatShading: true
+      });
+      const capMat = new THREE.MeshStandardMaterial({
+        color: 0x264e32,
+        roughness: 0.88,
+        metalness: 0.02
+      });
+      const vineMat = new THREE.MeshStandardMaterial({
+        color: 0x1d4029,
+        roughness: 0.9
+      });
+
+      const mCount = Math.round(state.mountainCount);
+      for (let i = 0; i < mCount; i++) {
+        const angle = (i / mCount) * Math.PI * 2 + rngMtn.range(-0.22, 0.22);
+        const dist = i === 0 ? 12 : rngMtn.range(26, 78);
+        const x = Math.cos(angle) * dist;
+        const z = Math.sin(angle) * dist - 8;
+        const scale = (1.0 + rngMtn.range(-0.35, 0.55) * state.sizeVar) * (i === 0 ? 1.25 : 1.0);
+        const baseRadius = 8.2 * scale;
+        const height = 19.5 * scale;
+        const topY = (30 + rngMtn.range(0, 24)) * state.altitude;
+        const bottomY = topY - height;
+
+        // Tapered inverted-cone rock mass with horizontal strata displacement
+        const mGeo = new THREE.CylinderGeometry(baseRadius, baseRadius * 0.14, height, 14, 7);
+        const mp = mGeo.attributes.position;
+        for (let k = 0; k < mp.count; k++) {
+          const vx = mp.getX(k), vy = mp.getY(k), vz = mp.getZ(k);
+          const n = activeTerrainNoise.val(vx * 0.18 + i * 7.1, vz * 0.18 + vy * 0.22);
+          const strata = Math.sin(vy * 0.9) * 0.12;
+          const factor = 1.0 + n * 0.36 + strata;
+          mp.setX(k, vx * factor);
+          mp.setZ(k, vz * factor);
+        }
+        mGeo.computeVertexNormals();
+        const mMesh = new THREE.Mesh(mGeo, rockMat);
+        mMesh.position.set(x, topY - height * 0.5, z);
+        mMesh.castShadow = true;
+        mMesh.receiveShadow = true;
+        worldGroup.add(mMesh);
+
+        // Mossy plateau cap
+        const cGeo = new THREE.CylinderGeometry(baseRadius * 0.96, baseRadius * 1.02, 2.2 * scale, 12);
+        const cMesh = new THREE.Mesh(cGeo, capMat);
+        cMesh.position.set(x, topY + 0.6 * scale, z);
+        cMesh.receiveShadow = true;
+        worldGroup.add(cMesh);
+
+        // Hanging vines trailing beneath
+        const vineCount = Math.min(5, Math.floor(2 + scale * 2));
+        for (let v = 0; v < vineCount; v++) {
+          const va = rngMtn.range(0, Math.PI * 2);
+          const vr = baseRadius * rngMtn.range(0.35, 0.78);
+          const vLen = rngMtn.range(9, 20) * scale;
+          const vCurve = new THREE.CatmullRomCurve3([
+            new THREE.Vector3(0, 0, 0),
+            new THREE.Vector3(rngMtn.range(-0.8, 0.8), -vLen * 0.5, rngMtn.range(-0.8, 0.8)),
+            new THREE.Vector3(rngMtn.range(-1.4, 1.4), -vLen, rngMtn.range(-1.4, 1.4))
+          ]);
+          const vGeo = new THREE.TubeGeometry(vCurve, 6, 0.14, 5, false);
+          const vMesh = new THREE.Mesh(vGeo, vineMat);
+          vMesh.position.set(x + Math.cos(va) * vr, topY - height * 0.25, z + Math.sin(va) * vr);
+          worldGroup.add(vMesh);
+          animatedVines.push({ mesh: vMesh, phase: rngMtn.range(0, 6.28), speed: rngMtn.range(0.6, 1.1) });
+        }
+
+        // Waterfall ribbon plunging from edge of larger mountains
+        if (state.waterfall > 0.05 && i < 6) {
+          const wfH = topY - waterLevel + 1.5;
+          const wfGeo = new THREE.PlaneGeometry(2.6 * state.waterfall * scale, wfH, 1, 1);
+          const wfMat = new THREE.ShaderMaterial({
+            transparent: true,
+            depthWrite: false,
+            side: THREE.DoubleSide,
+            uniforms: {
+              uTime: sharedUniforms.uTime,
+              uStrength: { value: state.waterfall },
+              uNightFactor: sharedUniforms.uNightFactor,
+              uBioColorA: sharedUniforms.uBioColorA
+            },
+            vertexShader: `
+              varying vec2 vUv;
+              void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
+            `,
+            fragmentShader: `
+              uniform float uTime;
+              uniform float uStrength;
+              uniform float uNightFactor;
+              uniform vec3 uBioColorA;
+              varying vec2 vUv;
+              void main() {
+                float streak = sin(vUv.x * 26.0 + sin(vUv.y * 8.0) * 1.2) * 0.5 + 0.5;
+                float flow = fract(vUv.y * 3.5 + uTime * 0.85);
+                float edge = smoothstep(0.0, 0.22, vUv.x) * smoothstep(1.0, 0.78, vUv.x);
+                float fadeBottom = smoothstep(0.0, 0.24, vUv.y);
+                float fadeTop = smoothstep(1.0, 0.90, vUv.y);
+                float alpha = (0.28 + streak * 0.38) * (0.65 + flow * 0.35) * edge * fadeBottom * fadeTop * clamp(uStrength, 0.0, 1.4);
+                vec3 col = mix(vec3(0.75, 0.93, 1.0), uBioColorA, uNightFactor * 0.55);
+                gl_FragColor = vec4(col, alpha * 0.62);
+              }
+            `
+          });
+          waterfallMaterials.push(wfMat);
+          const wfMesh = new THREE.Mesh(wfGeo, wfMat);
+          const wa = angle + Math.PI;
+          const wx = x + Math.cos(wa) * baseRadius * 0.78;
+          const wz = z + Math.sin(wa) * baseRadius * 0.78;
+          wfMesh.position.set(wx, topY - wfH * 0.5, wz);
+          wfMesh.lookAt(wx + Math.cos(wa), wfMesh.position.y, wz + Math.sin(wa));
+          worldGroup.add(wfMesh);
+
+          // Mist sprite pooling below
+          const mistMat = new THREE.SpriteMaterial({
+            map: glowSpriteTex,
+            color: 0xaeeeff,
+            transparent: true,
+            opacity: 0.28 * Math.min(1.2, state.waterfall),
+            depthWrite: false
+          });
+          const mist = new THREE.Sprite(mistMat);
+          mist.position.set(wx, waterLevel + 2.6, wz);
+          mist.scale.set(14 * scale, 9 * scale, 1);
+          worldGroup.add(mist);
+        }
+
+        floatingIslands.push({ x, y: topY - height * 0.5, z, topY, bottomY, maxR: baseRadius * 1.25 });
+      }
+
+      // 5) Natural Stone Arches spanning between neighboring floating islands + monumental vista arch
+      for (let i = 0; i < Math.min(4, floatingIslands.length - 1); i++) {
+        const a = floatingIslands[i];
+        const b = floatingIslands[(i + 1) % floatingIslands.length];
+        const pA = new THREE.Vector3(a.x, a.topY - 2, a.z);
+        const pB = new THREE.Vector3(b.x, b.topY - 2, b.z);
+        const mid = pA.clone().lerp(pB, 0.5);
+        mid.y += 9.5;
+        const archCurve = new THREE.CatmullRomCurve3([pA, mid, pB]);
+        const archGeo = new THREE.TubeGeometry(archCurve, 22, 1.5, 8, false);
+        const archMesh = new THREE.Mesh(archGeo, rockMat);
+        archMesh.castShadow = true;
+        worldGroup.add(archMesh);
+        archSegments.push({ a: pA, b: mid, radius: 2.0 }, { a: mid, b: pB, radius: 2.0 });
+      }
+
+      // 6) Glowing Bioluminescent Cavern (River Drift Finale along river curve ~t=0.72..0.88)
+      const cavePts = [];
+      for (let i = 0; i <= 10; i++) {
+        const p = riverCurve.getPoint(0.70 + (i / 10) * 0.18);
+        cavePts.push(new THREE.Vector3(p.x, waterLevel + 0.5, p.z));
+      }
+      const caveCurve = new THREE.CatmullRomCurve3(cavePts);
+      const caveGeo = new THREE.TubeGeometry(caveCurve, 28, 10.5, 14, false);
+      const caveMat = new THREE.MeshStandardMaterial({
+        color: 0x1e2530,
+        roughness: 0.9,
+        side: THREE.BackSide
+      });
+      const caveMesh = new THREE.Mesh(caveGeo, caveMat);
+      worldGroup.add(caveMesh);
+
+      const caveMid = caveCurve.getPoint(0.5);
+      caveLight.position.set(caveMid.x, waterLevel + 6.5, caveMid.z);
+
+      // Glowing crystal clusters lining the cavern interior
+      const crysGeo = new THREE.OctahedronGeometry(1.1, 0);
+      const crysMat = new THREE.MeshStandardMaterial({
+        color: 0x38e8ff,
+        emissive: 0x22d3ee,
+        emissiveIntensity: 1.4,
+        roughness: 0.2
+      });
+      for (let i = 0; i < 16; i++) {
+        const cp = caveCurve.getPoint(i / 15);
+        const side = i % 2 === 0 ? 1 : -1;
+        const cMesh = new THREE.Mesh(crysGeo, crysMat);
+        cMesh.position.set(cp.x + side * 6.5, waterLevel + 1.8 + (i % 3) * 1.4, cp.z);
+        cMesh.scale.set(0.8, 2.2, 0.8);
+        worldGroup.add(cMesh);
+      }
+
+      // 7) Original Alien Flora (Instanced for 45-60+ FPS)
+      const qScale = state.quality === 'high' ? 1.0 : state.quality === 'medium' ? 0.72 : 0.45;
+      const floraCount = Math.floor(220 * state.vegDensity * qScale);
+
+      // 7a. Umbrella / Pagoda Canopy Trees
+      const trunkGeo = new THREE.CylinderGeometry(0.18, 0.42, 4.6, 6);
+      trunkGeo.translate(0, 2.3, 0);
+      const capTreeGeo = new THREE.ConeGeometry(2.8, 1.4, 9);
+      capTreeGeo.translate(0, 4.9, 0);
+
+      const trunkMat = new THREE.MeshStandardMaterial({ color: 0x3a2f2a, roughness: 0.95 });
+      const canopyMat = new THREE.MeshStandardMaterial({
+        color: 0x1e6b48,
+        emissive: 0x14b8a6,
+        emissiveIntensity: 0.28,
+        roughness: 0.65
+      });
+
+      const trunkInst = new THREE.InstancedMesh(trunkGeo, trunkMat, floraCount);
+      const capInst = new THREE.InstancedMesh(capTreeGeo, canopyMat, floraCount);
+      const dummy = new THREE.Object3D();
+      let placed = 0;
+      for (let i = 0; i < floraCount * 2 && placed < floraCount; i++) {
+        const x = rngFlora.range(-HALF_WORLD * 0.72, HALF_WORLD * 0.72);
+        const z = rngFlora.range(-HALF_WORLD * 0.72, HALF_WORLD * 0.72);
+        const h = getTerrainHeight(x, z);
+        if (h < waterLevel + 0.4 || h > 22) continue;
+        if (Math.hypot(x - drumPlazaPos.x, z - drumPlazaPos.z) < 12) continue;
+        const s = rngFlora.range(0.75, 1.55);
+        dummy.position.set(x, h - 0.1, z);
+        dummy.rotation.set(0, rngFlora.range(0, Math.PI * 2), 0);
+        dummy.scale.set(s, s * rngFlora.range(0.85, 1.35), s);
+        dummy.updateMatrix();
+        trunkInst.setMatrixAt(placed, dummy.matrix);
+        capInst.setMatrixAt(placed, dummy.matrix);
+        placed++;
+      }
+      trunkInst.count = placed;
+      capInst.count = placed;
+      trunkInst.castShadow = true;
+      capInst.castShadow = true;
+      worldGroup.add(trunkInst, capInst);
+      totalInstances += placed * 2;
+
+      // 7b. Spiral Helix / Bladder Lantern Bulb Flora
+      const bulbCount = Math.floor(110 * state.vegDensity * state.diversity * qScale);
+      const bulbGeo = new THREE.SphereGeometry(0.65, 10, 8);
+      bulbGeo.scale(0.8, 1.35, 0.8);
+      const bulbMat = new THREE.MeshStandardMaterial({
+        color: 0xa855f7,
+        emissive: 0x38e8ff,
+        emissiveIntensity: 0.95,
+        roughness: 0.35
+      });
+      const bulbInst = new THREE.InstancedMesh(bulbGeo, bulbMat, bulbCount);
+      let bPlaced = 0;
+      for (let i = 0; i < bulbCount * 2 && bPlaced < bulbCount; i++) {
+        const x = rngFlora.range(-68, 68);
+        const z = rngFlora.range(-68, 68);
+        const h = getTerrainHeight(x, z);
+        if (h < waterLevel + 0.1 || h > 16) continue;
+        const s = rngFlora.range(0.55, 1.25);
+        dummy.position.set(x, h + 1.1 * s, z);
+        dummy.rotation.set(rngFlora.range(-0.2, 0.2), rngFlora.range(0, Math.PI * 2), rngFlora.range(-0.2, 0.2));
+        dummy.scale.setScalar(s);
+        dummy.updateMatrix();
+        bulbInst.setMatrixAt(bPlaced, dummy.matrix);
+        bPlaced++;
+      }
+      bulbInst.count = bPlaced;
+      worldGroup.add(bulbInst);
+      animatedLanterns.push(bulbMat);
+      totalInstances += bPlaced;
+
+      // 8) Traces of People: Drum Circle Plaza, Original Totems & Reclaimed Industrial Ruins
+      const plazaGeo = new THREE.CylinderGeometry(8.5, 9.2, 0.7, 24);
+      const plazaMat = new THREE.MeshStandardMaterial({ color: 0x3a404a, roughness: 0.85 });
+      const plazaMesh = new THREE.Mesh(plazaGeo, plazaMat);
+      plazaMesh.position.set(drumPlazaPos.x, drumPlazaPos.y - 0.15, drumPlazaPos.z);
+      plazaMesh.receiveShadow = true;
+      worldGroup.add(plazaMesh);
+
+      // Concentric glowing harmonic drum ring
+      const ringGeo = new THREE.TorusGeometry(4.2, 0.12, 8, 36);
+      ringGeo.rotateX(Math.PI / 2);
+      const ringMat = new THREE.MeshStandardMaterial({
+        color: 0x38e8ff,
+        emissive: 0x38e8ff,
+        emissiveIntensity: 1.3
+      });
+      const ringMesh = new THREE.Mesh(ringGeo, ringMat);
+      ringMesh.position.set(drumPlazaPos.x, drumPlazaPos.y + 0.25, drumPlazaPos.z);
+      worldGroup.add(ringMesh);
+      animatedLanterns.push(ringMat);
+
+      // Original Totems (4 carved pillars around plaza)
+      const totemGeo = new THREE.CylinderGeometry(0.45, 0.58, 5.2, 7);
+      const totemMat = new THREE.MeshStandardMaterial({ color: 0x453b34, roughness: 0.88 });
+      for (let i = 0; i < 4; i++) {
+        const a = (i / 4) * Math.PI * 2 + 0.4;
+        const tMesh = new THREE.Mesh(totemGeo, totemMat);
+        tMesh.position.set(drumPlazaPos.x + Math.cos(a) * 8.2, drumPlazaPos.y + 2.4, drumPlazaPos.z + Math.sin(a) * 8.2);
+        tMesh.castShadow = true;
+        worldGroup.add(tMesh);
+      }
+
+      // Reclaimed Industrial Ruin (weathered truss tower on ridge flank)
+      const ruinTex = makeRustConcreteTexture(seed + ':ruin');
+      const ruinMat = new THREE.MeshStandardMaterial({ map: ruinTex, roughness: 0.9, metalness: 0.35 });
+      const ruinX = drumPlazaPos.x - 42;
+      const ruinZ = drumPlazaPos.z - 28;
+      const ruinY = getTerrainHeight(ruinX, ruinZ);
+      const tower = new THREE.Mesh(new THREE.BoxGeometry(3.2, 16, 3.2), ruinMat);
+      tower.position.set(ruinX, ruinY + 7.2, ruinZ);
+      tower.rotation.z = 0.14;
+      tower.rotation.y = rngRuins.range(0, 1.5);
+      tower.castShadow = true;
+      worldGroup.add(tower);
+
+      // 9) Floating Luminous Spores
+      const spCount = Math.floor(650 * qScale);
+      const spPos = new Float32Array(spCount * 3);
+      for (let i = 0; i < spCount; i++) {
+        spPos[i * 3] = rngPart.range(-85, 85);
+        spPos[i * 3 + 1] = rngPart.range(waterLevel + 1, 52);
+        spPos[i * 3 + 2] = rngPart.range(-85, 85);
+      }
+      const spGeo = new THREE.BufferGeometry();
+      spGeo.setAttribute('position', new THREE.BufferAttribute(spPos, 3));
+      const spMat = new THREE.PointsMaterial({
+        map: glowSpriteTex,
+        color: 0x7eeeff,
+        size: 1.45,
+        transparent: true,
+        opacity: 0.72,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending
+      });
+      sporePoints = new THREE.Points(spGeo, spMat);
+      worldGroup.add(sporePoints);
+
+      // 10) Diagonal Rain Curtain
+      const rCount = 900;
+      const rPos = new Float32Array(rCount * 6);
+      for (let i = 0; i < rCount; i++) {
+        const rx = rngPart.range(-65, 65);
+        const ry = rngPart.range(0, 48);
+        const rz = rngPart.range(-65, 65);
+        rPos[i * 6] = rx; rPos[i * 6 + 1] = ry; rPos[i * 6 + 2] = rz;
+        rPos[i * 6 + 3] = rx - 0.35; rPos[i * 6 + 4] = ry - 2.6; rPos[i * 6 + 5] = rz;
+      }
+      const rGeo = new THREE.BufferGeometry();
+      rGeo.setAttribute('position', new THREE.BufferAttribute(rPos, 3));
+      const rMat = new THREE.LineBasicMaterial({ color: 0xaad8ff, transparent: true, opacity: 0.0 });
+      rainLines = new THREE.LineSegments(rGeo, rMat);
+      worldGroup.add(rainLines);
+
+      // 11) Build Collision-Safe Aerial Flight Curve
+      buildFlightCurve();
+
+      document.getElementById('stat-inst').textContent = String(totalInstances);
+      document.getElementById('stat-seed').textContent = seed.slice(0, 12);
+    }
+
+    function pushOutOfObstacles(pt) {
+      // Push above terrain
+      const th = getTerrainHeight(pt.x, pt.z);
+      if (pt.y < th + 12) pt.y = th + 12;
+
+      // Repel from every floating mountain envelope
+      for (const m of floatingIslands) {
+        if (pt.y < m.bottomY - 6 || pt.y > m.topY + 8) continue;
+        const dx = pt.x - m.x;
+        const dz = pt.z - m.z;
+        const d = Math.hypot(dx, dz);
+        const safeR = m.maxR + 9.0;
+        if (d < safeR) {
+          const push = safeR / Math.max(0.01, d);
+          pt.x = m.x + dx * push;
+          pt.z = m.z + dz * push;
+        }
+      }
+    }
+
+    function buildFlightCurve() {
+      const pts = [];
+      for (let i = 0; i < 10; i++) {
+        const a = (i / 10) * Math.PI * 2;
+        const r = 48 + Math.sin(a * 3.0) * 18;
+        const p = new THREE.Vector3(Math.cos(a) * r, 24 + Math.sin(a * 2.0) * 11, Math.sin(a) * r - 6);
+        for (let iter = 0; iter < 3; iter++) pushOutOfObstacles(p);
+        pts.push(p);
+      }
+      flightCurve = new THREE.CatmullRomCurve3(pts, true);
+    }
+
+    // =========================================================================
+    // 8. TIME-OF-DAY & ATMOSPHERE UPDATER
+    // =========================================================================
+    function updateAtmosphere() {
+      const t = ((state.timeOfDay % 24) + 24) % 24;
+      const hrs = Math.floor(t);
+      const mins = Math.floor((t - hrs) * 60);
+      document.getElementById('panel-clock').textContent = `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}`;
+
+      // Sun angle along sky arc
+      const sunAngle = ((t - 6) / 24) * Math.PI * 2;
+      const sunElev = Math.sin(sunAngle) + state.keyHeight;
+      const nightFactor = smoothstep(0.22, -0.22, sunElev);
+      sharedUniforms.uNightFactor.value = nightFactor;
+
+      const sunDir = new THREE.Vector3(Math.cos(sunAngle) * 0.85, Math.max(-0.25, sunElev), -0.48).normalize();
+      sharedUniforms.uSunDir.value.copy(sunDir);
+      keyLight.position.copy(sunDir).multiplyScalar(110);
+
+      // Smooth palette shifts: Day -> Dusk -> Night (never crushed to pure #000)
+      const dayZen = new THREE.Color('#2d74b3');
+      const duskZen = new THREE.Color('#292c5c');
+      const nightZen = new THREE.Color('#0c1b30');
+
+      const dayHor = new THREE.Color('#8ec8e8');
+      const duskHor = new THREE.Color('#d97b6c');
+      const nightHor = new THREE.Color('#18324a');
+
+      const duskWeight = Math.exp(-Math.pow((Math.abs(t - 18.2) < 6 ? t - 18.2 : t - 6.2) / 1.8, 2));
+      const zen = dayZen.clone().lerp(nightZen, nightFactor).lerp(duskZen, duskWeight * 0.65);
+      const hor = dayHor.clone().lerp(nightHor, nightFactor).lerp(duskHor, duskWeight * 0.72);
+
+      skyMesh.material.uniforms.uZenithColor.value.copy(zen);
+      skyMesh.material.uniforms.uHorizonColor.value.copy(hor);
+      sharedUniforms.uFogColor.value.copy(hor);
+      scene.fog.color.copy(hor);
+
+      const fogD = (0.0022 + state.fog * 0.0028 + state.rain * 0.0024);
+      sharedUniforms.uFogDensity.value = fogD;
+      scene.fog.density = fogD;
+
+      // Key & ambient lights with user multipliers
+      const kDay = new THREE.Color('#fff1d6');
+      const kNight = new THREE.Color('#7aa8e8');
+      const kCol = kDay.clone().lerp(kNight, nightFactor).lerp(new THREE.Color('#ff9d5c'), duskWeight * 0.65);
+      keyLight.color.copy(kCol);
+      keyLight.intensity = (1.9 - nightFactor * 1.15) * state.keyPower;
+      sharedUniforms.uKeyColor.value.copy(kCol).multiplyScalar(keyLight.intensity * 0.55);
+
+      hemiLight.intensity = (0.95 - nightFactor * 0.32) * state.ambientFill;
+      sharedUniforms.uAmbientColor.value.copy(hor).multiplyScalar(0.55 + (1 - nightFactor) * 0.35).multiplyScalar(state.ambientFill);
+
+      // Bloom dynamic scale (subtle by day, luminous at night)
+      bloomPass.strength = 0.14 + nightFactor * 0.32;
+      renderer.toneMappingExposure = state.exposure;
+
+      // Palette
+      const pal = PALETTES[state.palette] || PALETTES.cyanViolet;
+      sharedUniforms.uBioColorA.value.copy(pal.a);
+      sharedUniforms.uBioColorB.value.copy(pal.b);
+      sharedUniforms.uBioColorC.value.copy(pal.c);
+      sharedUniforms.uBioIntensity.value = state.bioIntensity;
+      sharedUniforms.uPulseSpeed.value = state.pulseSpeed;
+      sharedUniforms.uRain.value = state.rain;
+
+      if (sporePoints) {
+        sporePoints.material.opacity = Math.min(1, state.spores * (0.2 + nightFactor * 0.8));
+        sporePoints.material.color.copy(pal.a);
+      }
+      if (rainLines) {
+        rainLines.material.opacity = state.rain * 0.36;
+      }
+      for (const m of animatedLanterns) {
+        m.emissiveIntensity = (0.22 + nightFactor * 1.15) * Math.max(0.2, state.bioIntensity);
+      }
+    }
+
+    // =========================================================================
+    // 9. INTERACTION: RIPPLES & 6 NON-SNAPPING CAMERA MODES
+    // =========================================================================
+    const raycaster = new THREE.Raycaster();
+    const pointerNdc = new THREE.Vector2();
+
+    function spawnRipple(x, z, radius = state.rippleRadius) {
+      rippleArray[rippleWriteIdx].set(x, z, sharedUniforms.uTime.value, radius);
+      rippleWriteIdx = (rippleWriteIdx + 1) % MAX_RIPPLES;
+    }
+
+    let pointerDownPos = { x: 0, y: 0 };
+    canvas.addEventListener('pointerdown', (e) => {
+      pointerDownPos = { x: e.clientX, y: e.clientY };
+      cancelAutoCamera();
+    });
+
+    canvas.addEventListener('pointerup', (e) => {
+      const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+      if (dist > 6) return; // Dragged, not clicked
+      pointerNdc.x = (e.clientX / window.innerWidth) * 2 - 1;
+      pointerNdc.y = -(e.clientY / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(pointerNdc, camera);
+      const targets = [terrainMesh, waterMesh].filter(Boolean);
+      const hits = raycaster.intersectObjects(targets, false);
+      if (hits.length > 0) {
+        const pt = hits[0].point;
+        const nearPlaza = Math.hypot(pt.x - drumPlazaPos.x, pt.z - drumPlazaPos.z) < 10;
+        spawnRipple(pt.x, pt.z, nearPlaza ? state.rippleRadius * 2.2 : state.rippleRadius);
+      }
+    });
+
+    let activeCamMode = 'orbit';
+    let autoPausedByUser = false;
+    let modeProgress = 0;
+    let transitionLerp = 0;
+    let transStartPos = new THREE.Vector3();
+    let transStartTgt = new THREE.Vector3();
+    let transEndPos = new THREE.Vector3();
+    let transEndTgt = new THREE.Vector3();
+
+    const keysHeld = new Set();
+    window.addEventListener('keydown', (e) => {
+      if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
+      keysHeld.add(e.code);
+      if (e.key >= '1' && e.key <= '6') {
+        const map = ['overhead', 'orbit', 'walk', 'flight', 'river', 'tour'];
+        setCameraMode(map[Number(e.key) - 1]);
+      }
+    });
+    window.addEventListener('keyup', (e) => keysHeld.delete(e.code));
+
+    const resumePill = document.getElementById('resume-auto-pill');
+    const resumeLabel = document.getElementById('resume-auto-label');
+
+    function cancelAutoCamera() {
+      transitionLerp = 0;
+      if ((activeCamMode === 'flight' || activeCamMode === 'river' || activeCamMode === 'tour') && !autoPausedByUser) {
+        autoPausedByUser = true;
+        resumePill.style.display = 'flex';
+        resumeLabel.textContent = activeCamMode === 'flight' ? 'Resume Flight'
+                                : activeCamMode === 'river' ? 'Resume River Drift'
+                                : 'Resume Auto Tour';
+      }
+    }
+    controls.addEventListener('start', cancelAutoCamera);
+
+    function setCameraMode(mode) {
+      activeCamMode = mode;
+      autoPausedByUser = false;
+      resumePill.style.display = 'none';
+
+      document.querySelectorAll('[data-cam]').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.cam === mode);
+      });
+
+      if (mode === 'overhead') {
+        startTransition(new THREE.Vector3(0, 96, 56), new THREE.Vector3(0, 2, -4));
+      } else if (mode === 'orbit') {
+        startTransition(new THREE.Vector3(44, 24, 62), new THREE.Vector3(0, 9, -6));
+      } else if (mode === 'walk') {
+        const wy = Math.max(getTerrainHeight(drumPlazaPos.x, drumPlazaPos.z + 10), waterLevel) + 2.0;
+        startTransition(new THREE.Vector3(drumPlazaPos.x, wy, drumPlazaPos.z + 10), new THREE.Vector3(drumPlazaPos.x - 10, wy + 0.2, drumPlazaPos.z - 6));
+      } else if (mode === 'flight' || mode === 'river' || mode === 'tour') {
+        modeProgress = mode === 'river' ? 0.56 : 0.0;
+      }
+    }
+
+    function startTransition(endPos, endTgt) {
+      transStartPos.copy(camera.position);
+      transStartTgt.copy(controls.target);
+      transEndPos.copy(endPos);
+      transEndTgt.copy(endTgt);
+      transitionLerp = 1.0;
+    }
+
+    resumePill.addEventListener('click', () => {
+      autoPausedByUser = false;
+      resumePill.style.display = 'none';
+    });
+
+    // =========================================================================
+    // 10. UI WIRING
+    // =========================================================================
+    const panel = document.getElementById('editor-panel');
+    document.getElementById('panel-toggle').addEventListener('click', () => {
+      panel.classList.toggle('collapsed');
+    });
+
+    document.querySelectorAll('.acc-header').forEach((hdr) => {
+      hdr.addEventListener('click', () => {
+        hdr.parentElement.classList.toggle('open');
+      });
+    });
+
+    document.querySelectorAll('[data-cam]').forEach((btn) => {
+      btn.addEventListener('click', () => setCameraMode(btn.dataset.cam));
+    });
+
+    let regenTimer = null;
+    function scheduleRegen() {
+      clearTimeout(regenTimer);
+      regenTimer = setTimeout(buildWorld, 80);
+    }
+
+    function bindRange(id, key, needsRegen = false, decimals = 2) {
+      const el = document.getElementById('inp-' + id);
+      const valEl = document.getElementById('val-' + id);
+      el.addEventListener('input', () => {
+        const v = Number(el.value);
+        state[key] = v;
+        valEl.textContent = decimals === 0 ? String(Math.round(v)) : v.toFixed(decimals);
+        if (needsRegen) scheduleRegen();
+      });
+    }
+
+    bindRange('mountainCount', 'mountainCount', true, 0);
+    bindRange('altitude', 'altitude', true, 2);
+    bindRange('sizeVar', 'sizeVar', true, 2);
+    bindRange('waterfall', 'waterfall', true, 2);
+    bindRange('roughness', 'roughness', true, 2);
+    bindRange('vegDensity', 'vegDensity', true, 2);
+    bindRange('diversity', 'diversity', true, 2);
+    bindRange('waterRatio', 'waterRatio', true, 2);
+    bindRange('bioIntensity', 'bioIntensity', false, 2);
+    bindRange('pulseSpeed', 'pulseSpeed', false, 2);
+    bindRange('rippleRadius', 'rippleRadius', false, 0);
+    bindRange('timeOfDay', 'timeOfDay', false, 2);
+    bindRange('fog', 'fog', false, 2);
+    bindRange('spores', 'spores', false, 2);
+    bindRange('rain', 'rain', false, 2);
+    bindRange('exposure', 'exposure', false, 2);
+    bindRange('ambientFill', 'ambientFill', false, 2);
+    bindRange('keyPower', 'keyPower', false, 2);
+    bindRange('keyHeight', 'keyHeight', false, 2);
+
+    document.getElementById('inp-palette').addEventListener('change', (e) => {
+      state.palette = e.target.value;
+    });
+    document.getElementById('inp-quality').addEventListener('change', (e) => {
+      state.quality = e.target.value;
+      applyQualitySettings();
+      buildWorld();
+    });
+
+    const seedInp = document.getElementById('inp-seed');
+    seedInp.addEventListener('change', () => {
+      state.seed = seedInp.value.trim() || 'MOARA-77';
+      buildWorld();
+    });
+    document.getElementById('btn-rand-seed').addEventListener('click', () => {
+      const prefixes = ['MOARA', 'VALLEY', 'SPIRE', 'AETHER', 'LUMINA', 'DRIFT'];
+      const p = prefixes[Math.floor(Math.random() * prefixes.length)];
+      const n = Math.floor(10 + Math.random() * 89);
+      state.seed = `${p}-${n}`;
+      seedInp.value = state.seed;
+      buildWorld();
+    });
+    document.getElementById('btn-regenerate').addEventListener('click', buildWorld);
+    document.getElementById('btn-reset-view').addEventListener('click', () => setCameraMode('orbit'));
+    document.getElementById('btn-resume-panel').addEventListener('click', () => {
+      autoPausedByUser = false;
+      resumePill.style.display = 'none';
+    });
+
+    document.getElementById('btn-preset-day').addEventListener('click', () => setTimePreset(12.5, 'day'));
+    document.getElementById('btn-preset-dusk').addEventListener('click', () => setTimePreset(18.6, 'dusk'));
+    document.getElementById('btn-preset-night').addEventListener('click', () => setTimePreset(23.0, 'night'));
+    const autoPlayBtn = document.getElementById('btn-autoplay-time');
+    autoPlayBtn.addEventListener('click', () => {
+      state.autoPlayTime = !state.autoPlayTime;
+      autoPlayBtn.classList.toggle('active', state.autoPlayTime);
+      autoPlayBtn.textContent = state.autoPlayTime ? 'Pause' : 'Play';
+    });
+
+    function setTimePreset(hr, active) {
+      state.timeOfDay = hr;
+      document.getElementById('inp-timeOfDay').value = hr;
+      document.getElementById('val-timeOfDay').textContent = hr.toFixed(2);
+      ['day', 'dusk', 'night'].forEach((k) => {
+        document.getElementById('btn-preset-' + k).classList.toggle('active', k === active);
+      });
+    }
+
+    document.getElementById('btn-screenshot').addEventListener('click', () => {
+      composer.render();
+      const link = document.createElement('a');
+      link.download = `pandora-${state.seed}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    });
+
+    document.getElementById('btn-reset-defaults').addEventListener('click', () => {
+      Object.assign(state, DEFAULTS);
+      seedInp.value = state.seed;
+      document.getElementById('inp-palette').value = state.palette;
+      document.getElementById('inp-quality').value = state.quality;
+      for (const k of Object.keys(DEFAULTS)) {
+        const inp = document.getElementById('inp-' + k);
+        if (inp && inp.type === 'range') {
+          inp.value = DEFAULTS[k];
+          const vEl = document.getElementById('val-' + k);
+          if (vEl) vEl.textContent = (k === 'mountainCount' || k === 'rippleRadius') ? String(DEFAULTS[k]) : Number(DEFAULTS[k]).toFixed(2);
+        }
+      }
+      setTimePreset(DEFAULTS.timeOfDay, 'dusk');
+      applyQualitySettings();
+      buildWorld();
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      applyQualitySettings();
+    });
+
+    // =========================================================================
+    // 11. ANIMATION LOOP
+    // =========================================================================
+    const clock = new THREE.Clock();
+    let frameCount = 0, fpsTimer = 0, stepRippleTimer = 0;
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      sharedUniforms.uTime.value += dt;
+
+      // FPS readout
+      frameCount++;
+      fpsTimer += dt;
+      if (fpsTimer >= 0.45) {
+        document.getElementById('stat-fps').textContent = String(Math.round(frameCount / fpsTimer));
+        frameCount = 0;
+        fpsTimer = 0;
+      }
+
+      if (state.autoPlayTime) {
+        state.timeOfDay = (state.timeOfDay + dt * 0.45) % 24;
+        document.getElementById('inp-timeOfDay').value = state.timeOfDay;
+        document.getElementById('val-timeOfDay').textContent = state.timeOfDay.toFixed(2);
+      }
+
+      updateAtmosphere();
+
+      // Gentle hanging vine sway
+      const t = sharedUniforms.uTime.value;
+      for (const v of animatedVines) {
+        v.mesh.rotation.z = Math.sin(t * v.speed + v.phase) * 0.06;
+      }
+
+      // Spores gentle drift
+      if (sporePoints) {
+        sporePoints.position.y = Math.sin(t * 0.35) * 1.4;
+        sporePoints.rotation.y = t * 0.015;
+      }
+
+      // Rain follows camera smoothly
+      if (rainLines && state.rain > 0.01) {
+        rainLines.position.set(camera.position.x, (( -t * 36 ) % 24) + camera.position.y - 12, camera.position.z);
+      }
+
+      // Camera smooth transition
+      if (transitionLerp > 0) {
+        transitionLerp = Math.max(0, transitionLerp - dt * 1.8);
+        const s = 1 - transitionLerp;
+        const ease = s * s * (3 - 2 * s);
+        camera.position.lerpVectors(transStartPos, transEndPos, ease);
+        controls.target.lerpVectors(transStartTgt, transEndTgt, ease);
+      }
+
+      // Valley Walk WASD movement + footstep ripples
+      if (activeCamMode === 'walk') {
+        const move = new THREE.Vector3();
+        const fwd = new THREE.Vector3();
+        camera.getWorldDirection(fwd);
+        fwd.y = 0; fwd.normalize();
+        const right = new THREE.Vector3().crossVectors(fwd, camera.up).normalize();
+        if (keysHeld.has('KeyW') || keysHeld.has('ArrowUp')) move.add(fwd);
+        if (keysHeld.has('KeyS') || keysHeld.has('ArrowDown')) move.sub(fwd);
+        if (keysHeld.has('KeyD') || keysHeld.has('ArrowRight')) move.add(right);
+        if (keysHeld.has('KeyA') || keysHeld.has('ArrowLeft')) move.sub(right);
+        if (move.lengthSq() > 0) {
+          move.normalize().multiplyScalar(dt * 12.5);
+          camera.position.add(move);
+          controls.target.add(move);
+          const groundY = Math.max(getTerrainHeight(camera.position.x, camera.position.z), waterLevel) + 1.9;
+          const dy = groundY - camera.position.y;
+          camera.position.y += dy * 0.18;
+          controls.target.y += dy * 0.18;
+          stepRippleTimer += dt;
+          if (stepRippleTimer > 0.55) {
+            stepRippleTimer = 0;
+            spawnRipple(camera.position.x, camera.position.z, state.rippleRadius * 0.65);
+          }
+        }
+      }
+
+      // Autopilot Camera Modes (cancelled immediately if user grabs mouse/keys)
+      if (!autoPausedByUser) {
+        if (activeCamMode === 'flight' && flightCurve) {
+          modeProgress = (modeProgress + dt * 0.032) % 1;
+          const pos = flightCurve.getPointAt(modeProgress);
+          const look = flightCurve.getPointAt((modeProgress + 0.03) % 1);
+          pushOutOfObstacles(pos);
+          camera.position.lerp(pos, 0.08);
+          controls.target.lerp(look, 0.1);
+        } else if (activeCamMode === 'river' && riverCurve) {
+          modeProgress = (modeProgress + dt * 0.022);
+          if (modeProgress > 0.92) modeProgress = 0.08;
+          const rp = riverCurve.getPoint(modeProgress);
+          const rNext = riverCurve.getPoint(Math.min(0.98, modeProgress + 0.04));
+          const pos = new THREE.Vector3(rp.x, waterLevel + 1.7 + Math.sin(t * 1.4) * 0.08, rp.z);
+          camera.position.lerp(pos, 0.08);
+          controls.target.lerp(new THREE.Vector3(rNext.x, waterLevel + 1.9, rNext.z), 0.1);
+        } else if (activeCamMode === 'tour') {
+          modeProgress += dt * 0.08;
+          const pos = new THREE.Vector3(Math.cos(modeProgress) * 58, 26 + Math.sin(modeProgress * 1.6) * 10, Math.sin(modeProgress) * 58);
+          pushOutOfObstacles(pos);
+          camera.position.lerp(pos, 0.05);
+          controls.target.lerp(new THREE.Vector3(0, 8, -4), 0.06);
+        }
+      }
+
+      controls.update();
+      composer.render();
+    }
+
+    // Boot
+    applyQualitySettings();
+    buildWorld();
+    animate();
+  </script>
+</body>
+</html>
