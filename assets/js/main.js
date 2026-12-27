@@ -3,6 +3,9 @@ const worlds = [
   { id: 'claude-sonnet-5.6', name: 'Claude Sonnet 5.6', cover: 'night' },
   { id: 'gemini-4-neon', name: 'Gemini 4 Neon', cover: 'night' },
   { id: 'gemini-helium', name: 'Gemini Helium', cover: 'dusk' },
+  { id: 'gpt-6.2-sol', name: 'GPT-6.2 Sol', cover: 'dusk' },
+  { id: 'gpt-6.3-astra', name: 'GPT-6.3 Astra', cover: 'dusk' },
+  { id: 'grok-bot', name: 'Grok Bot', cover: 'night' },
   { id: 'muse-spark-1.3', name: 'Muse Spark 1.3', cover: 'day' }
 ];
 

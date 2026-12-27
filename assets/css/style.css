@@ -292,11 +292,12 @@ h3 { font-size: clamp(19px,1.55vw,26px); font-weight: 500; letter-spacing: -.025
 .tools > * { gap: 6px; height: 34px }
 .tools svg { width: 16px }
 .prompt-tile {
+  grid-column: 1 / -1;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   justify-content: center;
-  padding: 8%;
+  padding: 52px 6%;
   background: linear-gradient(110deg, #0b1522 10%, #091b29dc 58%, #082634b8),
     url(../screenshots/muse-spark-1.3/night.webp) center / cover;
 }
