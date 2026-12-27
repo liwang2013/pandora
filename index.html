@@ -27,6 +27,7 @@
     <symbol id="panel" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M15 4v16"/></symbol>
     <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
     <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 16q-1 0-1-2V5q0-2 2-2h9q2 0 2 1"/></symbol>
+    <symbol id="swap" viewBox="0 0 24 24"><path d="M7 16 3 12l4-4M17 8l4 4-4 4M3 12h18"/></symbol>
   </svg>
   <main>
     <section class="hero" id="top" aria-label="Featured worlds" aria-roledescription="carousel">
@@ -39,6 +40,7 @@
         <a class="brand" href="#top"><img src="assets/favicon.svg" width="40" height="40" alt="">Pandora</a>
         <nav aria-label="Main">
           <a href="#gallery">Gallery</a>
+          <a href="#compare">Compare</a>
           <a href="#about">About</a>
           <button class="outline" data-prompt><svg><use href="#terminal"/></svg>View prompt</button>
         </nav>
@@ -88,6 +90,57 @@
       </div>
       <noscript>Enable JavaScript to compare screenshots, or see the <a href="README.md">project README</a>.</noscript>
     </section>
+
+    <section id="compare" class="wrap" aria-labelledby="compare-heading">
+      <div class="section-head">
+        <div>
+          <h2 id="compare-heading">Side-by-side compare</h2>
+          <p class="section-sub">Drag the divider to compare two worlds at the same time of day.</p>
+        </div>
+        <div class="switch" role="group" aria-label="Compare time of day">
+          <button data-compare-phase="day" aria-pressed="false">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></svg>Day
+          </button>
+          <button data-compare-phase="dusk" aria-pressed="false">
+            <svg viewBox="0 0 24 24"><path d="M2 16h20M6 20h12M6 16a6 6 0 0 1 12 0M12 3v3M4 7l2 2m14-2-2 2"/></svg>Dusk
+          </button>
+          <button data-compare-phase="night" aria-pressed="true">
+            <svg viewBox="0 0 24 24"><path d="M21 14a9 9 0 1 1-11-11 8 8 0 0 0 11 11Z"/><path d="M17 3v5m-2.5-2.5h5"/></svg>Night
+          </button>
+        </div>
+      </div>
+
+      <div class="compare-controls">
+        <label class="compare-select">
+          <span>Left</span>
+          <select id="compare-left" aria-label="Left world"></select>
+        </label>
+        <button id="compare-swap" class="outline" aria-label="Swap left and right worlds" title="Swap worlds">
+          <svg><use href="#swap"/></svg>Swap
+        </button>
+        <label class="compare-select">
+          <span>Right</span>
+          <select id="compare-right" aria-label="Right world"></select>
+        </label>
+      </div>
+
+      <div class="compare-stage" id="compare-stage" style="--pos: 50%">
+        <img id="compare-img-right" class="compare-img compare-base" width="1920" height="1080" alt="">
+        <img id="compare-img-left" class="compare-img compare-overlay" width="1920" height="1080" alt="">
+        <span class="compare-badge left" id="compare-label-left"></span>
+        <span class="compare-badge right" id="compare-label-right"></span>
+        <div class="compare-divider" aria-hidden="true">
+          <span class="compare-handle"><svg><use href="#swap"/></svg></span>
+        </div>
+        <input id="compare-range" class="compare-range" type="range" min="0" max="100" value="50" aria-label="Comparison split position">
+      </div>
+
+      <div class="compare-links">
+        <a id="compare-link-left" target="_blank" rel="noopener"><span></span><svg><use href="#out"/></svg></a>
+        <a id="compare-link-right" target="_blank" rel="noopener"><span></span><svg><use href="#out"/></svg></a>
+      </div>
+    </section>
+
     <section id="about" class="wrap">
       <h2>About the experiment</h2>
       <div>

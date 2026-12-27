@@ -304,6 +304,130 @@ h3 { font-size: clamp(19px,1.55vw,26px); font-weight: 500; letter-spacing: -.025
 .prompt-tile > svg { width: 34px; height: 34px; color: var(--aqua) }
 .prompt-tile h3 { font: 400 clamp(30px, 3vw, 50px) var(--serif); margin-block: 18px 12px }
 .prompt-tile p { max-width: 375px; color: #c7d4e6; margin-bottom: 25px }
+#compare { padding-block: 10px 85px }
+.section-sub { margin-top: 10px; color: var(--muted); font-size: 16px }
+.compare-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+.compare-select {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 16px;
+  height: 46px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: #101922;
+}
+.compare-select span {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.compare-select select {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  color: #f4faff;
+  border: 0;
+  font: 500 15px "Helvetica Neue", Arial, sans-serif;
+  outline: none;
+  cursor: pointer;
+}
+.compare-select select option { background: #0c1621; color: #f4faff }
+.compare-controls .outline { height: 46px; border-radius: 12px; padding-inline: 18px }
+.compare-stage {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  background: #0d1622;
+  user-select: none;
+  touch-action: none;
+  cursor: ew-resize;
+}
+.compare-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  pointer-events: none;
+}
+.compare-overlay {
+  clip-path: inset(0 calc(100% - var(--pos, 50%)) 0 0);
+}
+.compare-divider {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--pos, 50%);
+  width: 2px;
+  background: var(--aqua);
+  box-shadow: 0 0 18px #68fff4aa;
+  transform: translateX(-1px);
+  pointer-events: none;
+}
+.compare-handle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #06161e;
+  background: var(--aqua);
+  box-shadow: 0 4px 24px #020813aa, 0 0 18px #68fff477;
+  transform: translate(-50%, -50%);
+  transition: transform .18s ease;
+}
+.compare-stage.dragging .compare-handle { transform: translate(-50%, -50%) scale(1.08) }
+.compare-handle svg { width: 20px; height: 20px; stroke-width: 2 }
+.compare-badge {
+  position: absolute;
+  top: 16px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 500;
+  background: #041420bf;
+  backdrop-filter: blur(10px);
+  border: 1px solid #d8f4ff33;
+  pointer-events: none;
+}
+.compare-badge.left { left: 16px }
+.compare-badge.right { right: 16px }
+.compare-range {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: ew-resize;
+  pointer-events: none;
+}
+.compare-stage:has(.compare-range:focus-visible) { outline: 2px solid var(--aqua); outline-offset: 4px }
+.compare-links {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 14px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.compare-links svg { width: 15px; height: 15px }
 #about {
   display: grid;
   gap: 32px;
@@ -375,6 +499,13 @@ pre {
   .switch { width: 100% }
   .switch button { flex: 1; padding-inline: 0 }
   .grid { grid-template-columns: 100%; gap: 26px }
+  #compare { padding-block: 10px 44px }
+  .compare-controls { grid-template-columns: 1fr auto; gap: 10px }
+  .compare-controls .compare-select:last-child { grid-column: 1 / -1 }
+  .compare-badge { top: 10px; padding: 5px 10px; font-size: 11px }
+  .compare-badge.left { left: 10px }
+  .compare-badge.right { right: 10px }
+  .compare-handle { width: 36px; height: 36px }
   #gallery, #about { padding-block: 38px }
   .dialog-head, .dialog-foot { padding: 12px 14px; font-size: 13px }
   .dialog-foot .action { padding: 0 12px; font-size: 13px; gap: 6px }

@@ -34,6 +34,20 @@ Click a scene to enter the live WebGL demo. **Editor** opens a screenshot of its
   </tr>
   <tr>
     <td width="50%" valign="top">
+      <a href="https://liwang2013.github.io/pandora/gpt-6.3-astra.html"><img src="assets/screenshots/gpt-6.3-astra/night.webp" alt="Twin waterfalls framing a crescent gas giant above magenta mushroom canopies" width="100%"></a>
+      <h3>GPT-6.3 Astra</h3>
+      <p>Twin waterfalls frame a crescent gas giant above magenta mushroom canopies.</p>
+      <a href="https://liwang2013.github.io/pandora/gpt-6.3-astra.html"><strong>Explore world ↗</strong></a> · <a href="assets/screenshots/gpt-6.3-astra/interface.webp">Editor</a> · <a href="gpt-6.3-astra.html">Source</a>
+    </td>
+    <td width="50%" valign="top">
+      <a href="https://liwang2013.github.io/pandora/gpt-6.2-sol.html"><img src="assets/screenshots/gpt-6.2-sol/night.webp" alt="Twin moons over a glowing stone arch and cyan umbrella plants" width="100%"></a>
+      <h3>GPT-6.2 Sol</h3>
+      <p>Twin moons rise over a stone arch, waterfalls and glowing umbrella plants.</p>
+      <a href="https://liwang2013.github.io/pandora/gpt-6.2-sol.html"><strong>Explore world ↗</strong></a> · <a href="assets/screenshots/gpt-6.2-sol/interface.webp">Editor</a> · <a href="gpt-6.2-sol.html">Source</a>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
       <a href="https://liwang2013.github.io/pandora/gemini-4-neon.html"><img src="assets/screenshots/gemini-4-neon/night.webp" alt="Fluorescent pink plants and blue river channels" width="100%"></a>
       <h3>Gemini 4 Neon</h3>
       <p>Pink canopies light up a network of blue waterways.</p>
@@ -48,30 +62,16 @@ Click a scene to enter the live WebGL demo. **Editor** opens a screenshot of its
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <a href="https://liwang2013.github.io/pandora/gpt-6.2-sol.html"><img src="assets/screenshots/gpt-6.2-sol/night.webp" alt="Twin moons over a glowing stone arch and cyan umbrella plants" width="100%"></a>
-      <h3>GPT-6.2 Sol</h3>
-      <p>Twin moons rise over a stone arch, waterfalls and glowing umbrella plants.</p>
-      <a href="https://liwang2013.github.io/pandora/gpt-6.2-sol.html"><strong>Explore world ↗</strong></a> · <a href="assets/screenshots/gpt-6.2-sol/interface.webp">Editor</a> · <a href="gpt-6.2-sol.html">Source</a>
+      <a href="https://liwang2013.github.io/pandora/muse-spark-1.3.html"><img src="assets/screenshots/muse-spark-1.3/night.webp" alt="A moonlit gorge surrounded by jungle" width="100%"></a>
+      <h3>Muse Spark 1.3</h3>
+      <p>A narrow ravine cuts through a dense green canopy.</p>
+      <a href="https://liwang2013.github.io/pandora/muse-spark-1.3.html"><strong>Explore world ↗</strong></a> · <a href="assets/screenshots/muse-spark-1.3/interface.webp">Editor</a> · <a href="muse-spark-1.3.html">Source</a>
     </td>
-    <td width="50%" valign="top">
-      <a href="https://liwang2013.github.io/pandora/gpt-6.3-astra.html"><img src="assets/screenshots/gpt-6.3-astra/night.webp" alt="Twin waterfalls framing a crescent gas giant above magenta mushroom canopies" width="100%"></a>
-      <h3>GPT-6.3 Astra</h3>
-      <p>Twin waterfalls frame a crescent gas giant above magenta mushroom canopies.</p>
-      <a href="https://liwang2013.github.io/pandora/gpt-6.3-astra.html"><strong>Explore world ↗</strong></a> · <a href="assets/screenshots/gpt-6.3-astra/interface.webp">Editor</a> · <a href="gpt-6.3-astra.html">Source</a>
-    </td>
-  </tr>
-  <tr>
     <td width="50%" valign="top">
       <a href="https://liwang2013.github.io/pandora/grok-bot.html"><img src="assets/screenshots/grok-bot/night.webp" alt="Geometric floating peaks above veined bioluminescent ground and cyan tree crowns" width="100%"></a>
       <h3>Grok Bot</h3>
       <p>Geometric peaks arch over veined bioluminescent ground and cyan tree crowns.</p>
       <a href="https://liwang2013.github.io/pandora/grok-bot.html"><strong>Explore world ↗</strong></a> · <a href="assets/screenshots/grok-bot/interface.webp">Editor</a> · <a href="grok-bot.html">Source</a>
-    </td>
-    <td width="50%" valign="top">
-      <a href="https://liwang2013.github.io/pandora/muse-spark-1.3.html"><img src="assets/screenshots/muse-spark-1.3/night.webp" alt="A moonlit gorge surrounded by jungle" width="100%"></a>
-      <h3>Muse Spark 1.3</h3>
-      <p>A narrow ravine cuts through a dense green canopy.</p>
-      <a href="https://liwang2013.github.io/pandora/muse-spark-1.3.html"><strong>Explore world ↗</strong></a> · <a href="assets/screenshots/muse-spark-1.3/interface.webp">Editor</a> · <a href="muse-spark-1.3.html">Source</a>
     </td>
   </tr>
   <tr>
@@ -91,12 +91,12 @@ Each row follows one camera view through three times of day. The screenshots wer
 | --- | --- | --- | --- |
 | [Claude Opus 5.6](https://liwang2013.github.io/pandora/claude-opus-5.6.html) | [![Claude Opus 5.6 at day](assets/screenshots/claude-opus-5.6/day.webp)](https://liwang2013.github.io/pandora/claude-opus-5.6.html) | [![Claude Opus 5.6 at dusk](assets/screenshots/claude-opus-5.6/dusk.webp)](https://liwang2013.github.io/pandora/claude-opus-5.6.html) | [![Claude Opus 5.6 at night](assets/screenshots/claude-opus-5.6/night.webp)](https://liwang2013.github.io/pandora/claude-opus-5.6.html) |
 | [Claude Sonnet 5.6](https://liwang2013.github.io/pandora/claude-sonnet-5.6.html) | [![Claude Sonnet 5.6 at day](assets/screenshots/claude-sonnet-5.6/day.webp)](https://liwang2013.github.io/pandora/claude-sonnet-5.6.html) | [![Claude Sonnet 5.6 at dusk](assets/screenshots/claude-sonnet-5.6/dusk.webp)](https://liwang2013.github.io/pandora/claude-sonnet-5.6.html) | [![Claude Sonnet 5.6 at night](assets/screenshots/claude-sonnet-5.6/night.webp)](https://liwang2013.github.io/pandora/claude-sonnet-5.6.html) |
+| [GPT-6.3 Astra](https://liwang2013.github.io/pandora/gpt-6.3-astra.html) | [![GPT-6.3 Astra at day](assets/screenshots/gpt-6.3-astra/day.webp)](https://liwang2013.github.io/pandora/gpt-6.3-astra.html) | [![GPT-6.3 Astra at dusk](assets/screenshots/gpt-6.3-astra/dusk.webp)](https://liwang2013.github.io/pandora/gpt-6.3-astra.html) | [![GPT-6.3 Astra at night](assets/screenshots/gpt-6.3-astra/night.webp)](https://liwang2013.github.io/pandora/gpt-6.3-astra.html) |
+| [GPT-6.2 Sol](https://liwang2013.github.io/pandora/gpt-6.2-sol.html) | [![GPT-6.2 Sol at day](assets/screenshots/gpt-6.2-sol/day.webp)](https://liwang2013.github.io/pandora/gpt-6.2-sol.html) | [![GPT-6.2 Sol at dusk](assets/screenshots/gpt-6.2-sol/dusk.webp)](https://liwang2013.github.io/pandora/gpt-6.2-sol.html) | [![GPT-6.2 Sol at night](assets/screenshots/gpt-6.2-sol/night.webp)](https://liwang2013.github.io/pandora/gpt-6.2-sol.html) |
 | [Gemini 4 Neon](https://liwang2013.github.io/pandora/gemini-4-neon.html) | [![Gemini 4 Neon at day](assets/screenshots/gemini-4-neon/day.webp)](https://liwang2013.github.io/pandora/gemini-4-neon.html) | [![Gemini 4 Neon at dusk](assets/screenshots/gemini-4-neon/dusk.webp)](https://liwang2013.github.io/pandora/gemini-4-neon.html) | [![Gemini 4 Neon at night](assets/screenshots/gemini-4-neon/night.webp)](https://liwang2013.github.io/pandora/gemini-4-neon.html) |
 | [Gemini Helium](https://liwang2013.github.io/pandora/gemini-helium.html) | [![Gemini Helium at day](assets/screenshots/gemini-helium/day.webp)](https://liwang2013.github.io/pandora/gemini-helium.html) | [![Gemini Helium at dusk](assets/screenshots/gemini-helium/dusk.webp)](https://liwang2013.github.io/pandora/gemini-helium.html) | [![Gemini Helium at night](assets/screenshots/gemini-helium/night.webp)](https://liwang2013.github.io/pandora/gemini-helium.html) |
-| [GPT-6.2 Sol](https://liwang2013.github.io/pandora/gpt-6.2-sol.html) | [![GPT-6.2 Sol at day](assets/screenshots/gpt-6.2-sol/day.webp)](https://liwang2013.github.io/pandora/gpt-6.2-sol.html) | [![GPT-6.2 Sol at dusk](assets/screenshots/gpt-6.2-sol/dusk.webp)](https://liwang2013.github.io/pandora/gpt-6.2-sol.html) | [![GPT-6.2 Sol at night](assets/screenshots/gpt-6.2-sol/night.webp)](https://liwang2013.github.io/pandora/gpt-6.2-sol.html) |
-| [GPT-6.3 Astra](https://liwang2013.github.io/pandora/gpt-6.3-astra.html) | [![GPT-6.3 Astra at day](assets/screenshots/gpt-6.3-astra/day.webp)](https://liwang2013.github.io/pandora/gpt-6.3-astra.html) | [![GPT-6.3 Astra at dusk](assets/screenshots/gpt-6.3-astra/dusk.webp)](https://liwang2013.github.io/pandora/gpt-6.3-astra.html) | [![GPT-6.3 Astra at night](assets/screenshots/gpt-6.3-astra/night.webp)](https://liwang2013.github.io/pandora/gpt-6.3-astra.html) |
-| [Grok Bot](https://liwang2013.github.io/pandora/grok-bot.html) | [![Grok Bot at day](assets/screenshots/grok-bot/day.webp)](https://liwang2013.github.io/pandora/grok-bot.html) | [![Grok Bot at dusk](assets/screenshots/grok-bot/dusk.webp)](https://liwang2013.github.io/pandora/grok-bot.html) | [![Grok Bot at night](assets/screenshots/grok-bot/night.webp)](https://liwang2013.github.io/pandora/grok-bot.html) |
 | [Muse Spark 1.3](https://liwang2013.github.io/pandora/muse-spark-1.3.html) | [![Muse Spark 1.3 at day](assets/screenshots/muse-spark-1.3/day.webp)](https://liwang2013.github.io/pandora/muse-spark-1.3.html) | [![Muse Spark 1.3 at dusk](assets/screenshots/muse-spark-1.3/dusk.webp)](https://liwang2013.github.io/pandora/muse-spark-1.3.html) | [![Muse Spark 1.3 at night](assets/screenshots/muse-spark-1.3/night.webp)](https://liwang2013.github.io/pandora/muse-spark-1.3.html) |
+| [Grok Bot](https://liwang2013.github.io/pandora/grok-bot.html) | [![Grok Bot at day](assets/screenshots/grok-bot/day.webp)](https://liwang2013.github.io/pandora/grok-bot.html) | [![Grok Bot at dusk](assets/screenshots/grok-bot/dusk.webp)](https://liwang2013.github.io/pandora/grok-bot.html) | [![Grok Bot at night](assets/screenshots/grok-bot/night.webp)](https://liwang2013.github.io/pandora/grok-bot.html) |
 
 ## Comparison
 
@@ -106,12 +106,12 @@ All eight files implement floating peaks, procedural vegetation, a day cycle, bi
 | --- | --- | --- | --- | --- | ---: |
 | Claude Opus 5.6 | `lanternfall` | Auto | Yes | Bundled | 817 KiB |
 | Claude Sonnet 5.6 | `1207` | High | — | Bundled | 672 KiB |
+| GPT-6.3 Astra | `724031` | High | Yes | Bundled | 523 KiB |
+| GPT-6.2 Sol | `48291` | High | — | Bundled | 528 KiB |
 | Gemini 4 Neon | `4207` | Medium | — | unpkg · 0.164.1 | 132 KiB |
 | Gemini Helium | `MOARA-77` | Medium | Yes | jsDelivr · 0.170.0 | 94 KiB |
-| GPT-6.2 Sol | `48291` | High | — | Bundled | 528 KiB |
-| GPT-6.3 Astra | `724031` | High | Yes | Bundled | 523 KiB |
-| Grok Bot | `MOARA-742` | Medium | — | Bundled | 681 KiB |
 | Muse Spark 1.3 | `20261222` | Auto | Yes | Bundled | 605 KiB |
+| Grok Bot | `MOARA-742` | Medium | — | Bundled | 681 KiB |
 
 Sizes cover the HTML files alone. The Gemini builds fetch their rendering libraries at runtime. The bundled builds can run offline. The table summarizes the code and editor controls. The frame-rate target in the brief is a goal, not a measured score.
 
